@@ -175,8 +175,10 @@ module Store {
         if ("nophone".equals(e)) { return "no phone"; }
         if ("noloc".equals(e)) { return "no location"; }
         if ("nodata".equals(e)) { return "no monitors"; }
+        if ("server".equals(e)) { return "server error"; }
         if ("http".equals(e)) {
             if (c == 429) { return "rate limited"; }
+            if (c instanceof Number && c >= 500) { return "server error"; }
             if (c == -300) { return "timeout"; }
             return "HTTP " + c;
         }
@@ -207,14 +209,14 @@ module Store {
         if (a <= 100) { return "Moderate"; }
         if (a <= 150) { return "Unhealthy (Sens.)"; }
         if (a <= 200) { return "Unhealthy"; }
-        if (a <= 300) { return "Very Unhealthy"; }
+        if (a <= 300) { return "V.Unhealthy"; }
         return "Hazardous";
     }
 
     function categoryShort(a as Number) as String {
         if (a <= 50) { return "Good"; }
         if (a <= 100) { return "Moderate"; }
-        if (a <= 150) { return "USG"; }
+        if (a <= 150) { return "Sensitive Groups"; }
         if (a <= 200) { return "Unhealthy"; }
         if (a <= 300) { return "V.Unhealthy"; }
         return "Hazardous";

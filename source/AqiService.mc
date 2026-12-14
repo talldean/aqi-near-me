@@ -13,7 +13,7 @@ import Toybox.Time;
 //
 // Exit payload:
 //   "t" => fetch time (epoch s)
-//   "e" => null on success, else a reason: "nophone" "noloc" "http" "nodata"
+//   "e" => null on success, else a reason: "nophone" "noloc" "http" "nodata" "server"
 //   "c" => HTTP / Communications response code (Number) or null
 //   "w" => AirNow's failure reason when the Open-Meteo fallback was used instead
 //   "d" => observation dict (see Store) or null
@@ -27,6 +27,8 @@ module Server {
     const CELL_LON = 0.25;
     // Areas farther than this aren't "near" (the server uses the same limit).
     const LIMIT_KM = 80.0;
+    // The server's copy of AirNow's file is older than this: report "server error".
+    const STALE = 7200;
 }
 
 (:background)
@@ -80,6 +82,12 @@ class AqiServiceDelegate extends System.ServiceDelegate {
     function onCell(code as Number, data as Dictionary or String or ByteArray or PersistedContent.Iterator or Null) as Void {
         if (code != 200) {
             primaryFailed(code == -104 || code == -2 ? "nophone" : "http", code);
+            return;
+        }
+        var ft = data instanceof Dictionary ? data["t"] : null;
+        if (ft instanceof Number && Time.now().value() - ft > Server.STALE) {
+            data = null;
+            primaryFailed("server", code);
             return;
         }
         var rows = data instanceof Dictionary ? data["a"] : null;

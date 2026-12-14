@@ -38,7 +38,7 @@ PERMISSIONS NEEDED
 - Notifications: for the AQI Alert.
 - User Profile: to read your sleep schedule, so alerts never wake you.
 
-## What's new (1.0.0)
+## What's new (1.1.0)
 
 First release: AQI glance and full view, AQI Alert, Open-Meteo estimate fallback.
 

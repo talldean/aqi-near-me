@@ -9,6 +9,7 @@ Targets: Forerunner 265 / 265S (`fr265`, `fr265s`). `minApiLevel` is 3.2 (Weathe
   - Every 15 minutes the server downloads AirNow's public file `https://files.airnowtech.org/airnow/today/reportingarea.dat` and keeps each US reporting area's current reading: the pollutant with the highest AQI, its AQI exactly as received, the observation time and the reporting agency.
   - The watch asks for its grid cell only (`GET /v1/cell?y=&x=`, 0.2° × 0.25°, about 14 miles a side) and gets back the few areas it could be nearest to: `{"t": file time, "a": [[name, lat, lon, aqi, pollutant, observed epoch, agency], ...]}`. It picks the nearest one within 80 km itself, so its location never leaves the watch.
   - No area within 80 km gives "no monitors".
+  - The reply's `t` is the time of AirNow's file. If it's more than 2 hours old, or the server answers HTTP 5xx, the watch treats AirNow as failed with "server error" (then the estimate, if that's on).
 - **Open-Meteo** (optional, no key): `https://air-quality-api.open-meteo.com/v1/air-quality?current=us_aqi,pm2_5&timezone=GMT`
 
 ## Settings (in the Connect IQ / Garmin Connect phone app)
@@ -27,7 +28,7 @@ Targets: Forerunner 265 / 265S (`fr265`, `fr265s`). `minApiLevel` is 3.2 (Weathe
   - the reading's location is more than 2 hours old and a newer one is available.
 - `Store.state`: when something is wrong with the shown reading, the glance and widget say one of two things:
   - **Updating** (blue) when a refresh is pending (requested less than 15 minutes ago), the phone is connected, and retrying could help. The number keeps its color.
-  - **Stale: <reason>** (amber, gray number) otherwise, including when the refresh fails. The reasons are moved, old location, old data (observation more than 2 hours old), no phone, no location, no API key, bad API key, HTTP nnn, no monitors, and timeout.
+  - **Stale: <reason>** (amber, gray number) otherwise, including when the refresh fails. The reasons are moved, old location, old data (observation more than 2 hours old), server error (the server's copy of AirNow's file is more than 2 hours old, or it answered HTTP 5xx), no phone, no location, no API key, bad API key, HTTP nnn, no monitors, and timeout.
   - With no data at all, it shows a setup hint.
 - Labels (full view, top to bottom): place, number, category, `US AQI · <pollutant>`, then
   - AirNow: `40m ago · <reporting agency>` and `AirNow · preliminary` (AirNow data use guidelines);

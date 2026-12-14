@@ -23,6 +23,18 @@ for (const a of areas) {
   if (a[7].length === 2) two++;
 }
 console.log(`forecasts: ${withFc} areas have one, ${two} have today and tomorrow`);
+const byCount = {};
+for (const a of areas) {
+  const ps = a[8];
+  if (!Array.isArray(ps) || !ps.length) throw new Error("no pollutants field " + JSON.stringify(a));
+  if (ps[0][0] !== a[4] || ps[0][1] !== a[3]) throw new Error("first pollutant isn't the shown one " + JSON.stringify(a));
+  for (let i = 0; i < ps.length; i++) {
+    if (!(typeof ps[i][0] === "string" && Number.isInteger(ps[i][1]) && ps[i][1] >= 0)) throw new Error("bad pollutant " + JSON.stringify(a));
+    if (i && ps[i][1] > ps[i - 1][1]) throw new Error("pollutants not highest first " + JSON.stringify(a));
+  }
+  byCount[ps.length] = (byCount[ps.length] || 0) + 1;
+}
+console.log("areas by number of pollutants:", JSON.stringify(byCount));
 
 function nearest(lat, lon) {
   let best = null, bd = LIMIT_KM;

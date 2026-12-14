@@ -73,11 +73,15 @@ function obsTime(date, time, tz) {
 // of any pollutant. A forecast is for a whole day, with no time of day.
 // Returns [[name, lat, lon, aqi, pollutant, observedEpoch, agency, forecast], ...]
 // where forecast is [[yyyymmdd, category 1-6], ...] for the day of the
-// observation and the day after, when AirNow has them (else fewer, or []).
-// The watch's v1.2.0 reads only the first 7 fields.
+// observation and the day after, when AirNow has them (else fewer, or []),
+// and pollutants is every pollutant's current AQI for the area,
+// [[pollutant, aqi], ...], highest first (the shown one first on a tie),
+// each AQI exactly as received.
+// The watch's v1.2.0 reads only the first 7 fields, and later ones 8.
 export function parse(text) {
   const best = new Map();
   const fc = new Map(); // "name|state" -> Map(yyyymmdd -> worst category)
+  const polls = new Map(); // area key -> Map(pollutant -> highest AQI)
   for (const line of text.split("\n")) {
     const f = line.split("|");
     if (f.length < 17 || f[8].trim() === "") continue;
@@ -98,11 +102,15 @@ export function parse(text) {
     if (o === null) continue;
     const aqi = Number(f[12]);
     const key = f[7] + "|" + f[8] + "|" + f[9] + "|" + f[10];
+    let ps = polls.get(key);
+    if (!ps) polls.set(key, ps = new Map());
+    if (!(ps.get(f[11]) >= aqi)) ps.set(f[11], aqi);
     const cur = best.get(key);
     if (cur && (cur[3] > aqi || (cur[3] === aqi && !(f[6] === "Y")))) continue;
-    best.set(key, [f[7], lat, lon, aqi, f[11], o, f[16].trim(), ymd(f[1]), f[8]]);
+    best.set(key, [f[7], lat, lon, aqi, f[11], o, f[16].trim(), ymd(f[1]), f[8], key]);
   }
   return [...best.values()].map(r => {
+    const ps = [...polls.get(r[9])].sort((a, b) => b[1] - a[1] || (a[0] === r[4] ? -1 : b[0] === r[4] ? 1 : 0));
     const days = fc.get(r[0] + "|" + r[8]);
     const out = [];
     if (days && r[7] !== null) {
@@ -110,7 +118,7 @@ export function parse(text) {
         if (d >= r[7] && out.length < 2) out.push([d, days.get(d)]);
       }
     }
-    return [r[0], r[1], r[2], r[3], r[4], r[5], r[6], out];
+    return [r[0], r[1], r[2], r[3], r[4], r[5], r[6], out, ps];
   });
 }
 

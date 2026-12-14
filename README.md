@@ -16,7 +16,7 @@ Shows the current US Air Quality Index (AQI) near you on your Garmin watch, as a
 
 ## What you see
 - **The AQI number,** colored in the six official US EPA categories: Good, Moderate, Unhealthy for Sensitive Groups, Unhealthy, Very Unhealthy and Hazardous. The glance shortens "Unhealthy for Sensitive Groups" to "Sensitive Groups".
-- **Where and what:** the nearest reporting area, and the pollutant with the highest AQI there (such as ozone or PM2.5).
+- **Where and what:** the nearest reporting area, and the pollutant with the highest AQI there (such as ozone or PM2.5). On larger screens (Forerunner 265 and bigger), where an area measures more than one pollutant, the full view lists them with their own AQI numbers, highest first, as many as fit on one line, for example "Ozone 42 · PM2.5 19". The big number is always the highest of them.
 - **How old it is:** for example "40m ago". AirNow readings are marked "preliminary"; Open-Meteo readings are marked "estimate".
 - **Who reported it:** the full view names the air quality agency behind each AirNow reading.
 - **Which way it's heading:** the full view shows a small arrow next to the number when the AQI has risen or fallen a lot in the last 2 to 3 hours (20 points or more, or into another category). No arrow means it's steady, or there isn't an earlier reading to compare yet. ([Demo screenshots](screenshots/trend-demo/README.md).)

@@ -78,7 +78,8 @@ class AqiServiceDelegate extends System.ServiceDelegate {
         );
     }
 
-    // {"t": file time, "a": [[name, lat, lon, aqi, pollutant, observed epoch, agency], ...]}
+    // {"t": file time, "a": [[name, lat, lon, aqi, pollutant, observed epoch, agency,
+    //   forecast, pollutants], ...]}
     // The AQI is AirNow's value for the reporting area, passed on unchanged.
     function onCell(code as Number, data as Dictionary or String or ByteArray or PersistedContent.Iterator or Null) as Void {
         if (code != 200) {
@@ -124,7 +125,9 @@ class AqiServiceDelegate extends System.ServiceDelegate {
             "s" => "an",
             "g" => best[6] instanceof String ? best[6] : null,
             // AirNow forecast for this area: [[yyyymmdd, category 1-6], ...] (Alert.better)
-            "fc" => best.size() > 7 && best[7] instanceof Array ? best[7] : null
+            "fc" => best.size() > 7 && best[7] instanceof Array ? best[7] : null,
+            // every pollutant's AQI for this area, highest first: [[pollutant, aqi], ...]
+            "ps" => best.size() > 8 && best[8] instanceof Array ? best[8] : null
         });
     }
 

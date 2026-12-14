@@ -86,7 +86,27 @@ class AqiWidgetView extends WatchUi.View {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, caty, Graphics.FONT_SMALL, s[:cat] as String, ctr);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, py, f, "US AQI · " + s[:p], ctr);
+        // Large screens (416 px and up: the 265 and bigger) list the
+        // pollutants an AirNow area measures, "Ozone 37 · PM2.5 22", as many
+        // whole ones as fit, highest first (a number is never cut off);
+        // otherwise, and for estimates, "US AQI · <pollutant>".
+        var pw = chord(w, h, py) - 16;
+        var pl = "US AQI · " + s[:p];
+        var polls = s[:polls];
+        if (w >= 416 && polls instanceof Array) {
+            var t = polls[0] as String;
+            for (var i = 1; i < polls.size(); i++) {
+                var n = t + " · " + polls[i];
+                if (dc.getTextWidthInPixels(n, f) > pw) {
+                    break;
+                }
+                t = n;
+            }
+            if (t.find(" · ") != null) {
+                pl = t;  // at least two fit
+            }
+        }
+        dc.drawText(cx, py, f, Store.fit(dc, pl, f, pw), ctr);
 
         // "40m ago · <reporting agency>", trimmed to the round screen's width
         var age = s[:age] as String;

@@ -8,6 +8,7 @@ import Toybox.Time;
 //
 // Storage keys:
 //   "d"   last good observation: {"aqi","p" pollutant,"a" area|null,"o" obs epoch,
+//         "ps" AirNow's [[pollutant, aqi], ...] for the area|null,
 //         "s" "an"|"om", "g" reporting agency|null, "f" fetch epoch,
 //         "la","lo" location used, "lt" when that location fix was taken}
 //   "r"   last fetch attempt:    {"t" epoch, "e" reason|null, "c" code|null, "w" warn|null}
@@ -116,6 +117,8 @@ module Store {
             :cat => category(aqi),
             :catShort => categoryShort(aqi),
             :p => d["p"],
+            // ["Ozone 37", "PM2.5 22"]: AirNow areas measuring 2+ pollutants, else null
+            :polls => model ? null : pollutantItems(d["ps"]),
             // Open-Meteo has no place names: phone weather location, else coordinates
             :area => d["a"] != null ? d["a"] : (model ? placeOf(d) : null),
             :age => ago(obsAge),
@@ -212,6 +215,23 @@ module Store {
         if (a <= 200) { return 3; }
         if (a <= 300) { return 4; }
         return 5;
+    }
+
+    // ["Ozone 37", "PM2.5 22", "PM10 15"], highest first, each AQI as
+    // received; null unless there are at least two.
+    function pollutantItems(ps) as Array<String> or Null {
+        if (!(ps instanceof Array) || ps.size() < 2) {
+            return null;
+        }
+        var out = [] as Array<String>;
+        for (var i = 0; i < ps.size(); i++) {
+            var e = ps[i];
+            if (!(e instanceof Array) || e.size() < 2 || !(e[1] instanceof Number)) {
+                return null;
+            }
+            out.add(Aqi.pollutantLabel(e[0]) + " " + e[1]);
+        }
+        return out;
     }
 
     // Name for an Open-Meteo reading saved without one: a nearby place name,

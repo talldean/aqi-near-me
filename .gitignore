@@ -1,0 +1,13 @@
+# Build output
+bin/
+*.prg
+*.iq
+*.prg.debug.xml
+
+# Signing keys: never commit (they live in ~/Garmin anyway)
+*.der
+*.pem
+
+# macOS / editor
+.DS_Store
+.vscode/

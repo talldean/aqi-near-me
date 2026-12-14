@@ -1,3 +1,8 @@
-<drawables>
+<resources>
     <bitmap id="LauncherIcon" filename="launcher_icon.png" />
-</drawables>
+    <!-- AQI Alert icons: the launcher ring with the center in the category's EPA color.
+         scope="background": the background service shows the alert. -->
+    <bitmap id="AlertUnhealthy" filename="alert_unhealthy.png" scope="background" />
+    <bitmap id="AlertVeryUnhealthy" filename="alert_very_unhealthy.png" scope="background" />
+    <bitmap id="AlertHazardous" filename="alert_hazardous.png" scope="background" />
+</resources>

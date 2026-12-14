@@ -34,7 +34,9 @@ module Alert {
             }
             Application.Storage.setValue("rt", now);
         }
-        if (Application.Properties.getValue("aqiAlert") != true) {
+        // on by default: only an explicit "off" stops it (the value can read
+        // as null right after an install or settings update)
+        if (Application.Properties.getValue("aqiAlert") == false) {
             if (Application.Storage.getValue("ap") == true) {
                 Application.Storage.setValue("ap", false);  // nothing owed while alerts are off
             }
@@ -47,7 +49,11 @@ module Alert {
             // Watches show the title on the first screen and the body when opened;
             // the FR265 doesn't show the subtitle, so the title carries it all.
             var cat = category(aqi);
+            // Garmin draws the text (always white); the icon is the one part we
+            // can color, so its center shows the category's EPA color.
             Notifications.showNotification("AQI " + aqi + " " + cat, cat, {
+                :icon => aqi > 300 ? Rez.Drawables.AlertHazardous
+                       : (aqi > 200 ? Rez.Drawables.AlertVeryUnhealthy : Rez.Drawables.AlertUnhealthy),
                 :body => (place != null ? place + "\n" : "") + src,
                 :dismissPrevious => true
             });

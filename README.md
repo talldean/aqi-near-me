@@ -39,7 +39,9 @@ In the Connect IQ app (or Garmin Connect) on your phone:
 - **AQI Alert** (on by default): a full-screen alert when the air turns Unhealthy (151) or worse. One alert per bad-air episode, and never while you sleep: it waits for your Garmin sleep schedule, Sleep Mode and Do Not Disturb.
 
 ## Privacy
-Your location stays on your watch. To get readings, the app sends only a rough area, about 14 miles across, to the app's server, and picks the nearest reporting area itself. No account, no tracking, no ads. If the Open-Meteo estimate is used, your location is sent to Open-Meteo for it.
+To get readings from AirNow, the app sends only a rough area, about ten miles across, to the app's server, and picks the nearest reporting area from there. If the Open-Meteo estimate is used, your location is sent to Open-Meteo to fetch it, but no other data is added to the request.  
+
+No user data is stored in the app.
 
 ## Data and credits
 - **Air quality data:** U.S. EPA [AirNow](https://www.airnow.gov) and the federal, state, local and tribal agencies that report to it. AirNow data is preliminary: it's shown before it's fully verified, and may change later.

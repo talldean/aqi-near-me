@@ -12,6 +12,10 @@ See the air quality where you are, right on your wrist. Simple, light and free.
 
 AQI Near Me shows the current US Air Quality Index (AQI) near you, as a glance and a full-screen view.  It also triggers alerts during waking hours for suddenly unhealthy air quality.
 
+WHERE IT WORKS
+- United States: readings from AirNow's air quality monitors.
+- Canada and Mexico: an Open-Meteo estimate only, from a forecast model rather than a monitor, and labeled "estimate". This needs the "Use Open-Meteo estimate" setting, which is on by default.
+
 HIGHLIGHTS
 - Free. The air where we live isn't great, and we'd rather more people see the data than make a few hundred bucks.
 - Easy on your battery. It never turns on GPS; it uses locations your watch already has, like your last activity or your phone's weather location.

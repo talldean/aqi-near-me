@@ -2,6 +2,8 @@
 
 Shows the current US Air Quality Index (AQI) near you on your Garmin watch, as a glance and a full-screen view. It's free, it never turns on GPS, and it can alert you when the air turns unhealthy.
 
+**Where it works:** the US gets AirNow readings from air quality monitors. Canada and Mexico get an Open-Meteo estimate only (a forecast model, not a monitor), with the **Use Open-Meteo estimate** setting on, as it is by default.
+
 | Glance | Full view |
 |---|---|
 | ![Glance](screenshots/levels-demo/1-good-glance.jpg) | ![Full view](screenshots/levels-demo/1-good-full.jpg) |
@@ -31,12 +33,13 @@ When a reading can't be refreshed, you'll see why:
   - **no location:** the watch has no recent location. Recording an outdoor activity gives it one.
   - **moved / old location:** you've moved, or the location is old; it will refresh.
   - **old data:** the latest reading is more than 2 hours old.
-  - **no monitors:** there's no AirNow reporting area within 80 km (50 miles).
+  - **no monitors:** in the US, there's no AirNow reporting area within 80 km (50 miles), and the estimate is off or failed.
+  - **outside US:** in Canada or Mexico with the estimate turned off. AirNow covers the US only; turn on **Use Open-Meteo estimate**.
   - **server error / timeout / HTTP _nnn_:** the data couldn't be fetched. It will try again.
 
 ## Settings
 In the Connect IQ app (or Garmin Connect) on your phone:
-- **Use Open-Meteo estimate** (on by default): when AirNow can't be used, show an Open-Meteo estimate instead.
+- **Use Open-Meteo estimate** (on by default): when AirNow can't be used, show an Open-Meteo estimate instead. In Canada and Mexico this is the only source.
 - **AQI Alert**: a full-screen alert when the air turns bad. Choose **Off**, **Unhealthy (red) or worse** (151+, the default), or **Sensitive Groups (orange) or worse** (101+), for people with asthma, heart or lung conditions, children and older adults. One alert per bad-air episode (with the orange choice, orange air that then turns red alerts again), and never while you sleep: it waits for your Garmin sleep schedule, Sleep Mode and Do Not Disturb.
 - **Air is better notice, after an AQI Alert** (off by default): a notice once the air is below your alert level again and AirNow's forecast says it should stay that way, so a short dip doesn't count. Where there's no forecast, it waits for 3 hours of better readings. Like the alert, it vibrates and waits until you're awake.
 

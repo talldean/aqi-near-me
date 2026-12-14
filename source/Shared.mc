@@ -95,6 +95,61 @@ module Loc {
         return p;
     }
 
+    // Roughly inside the US (lower 48, Alaska, Hawaii, Puerto Rico and the
+    // Virgin Islands)? Coarse outlines, accurate to a few tens of km at the
+    // borders, which is enough: it only decides what to say when AirNow has
+    // no area within 80 km. In the US that is a real gap ("no monitors");
+    // in Canada and Mexico it is the normal case, and the Open-Meteo
+    // estimate is the answer. Flat [lon, lat, lon, lat, ...] outlines.
+    function inUS(lat as Float, lon as Float) as Boolean {
+        if (lat >= 18.5 && lat <= 22.5 && lon >= -161.0 && lon <= -154.5) {
+            return true;  // Hawaii
+        }
+        if (lat >= 17.5 && lat <= 18.7 && lon >= -68.0 && lon <= -64.3) {
+            return true;  // Puerto Rico, US Virgin Islands
+        }
+        if (inside(lat, lon, [
+                -141.0, 72.0, -141.0, 60.3, -136.5, 59.5, -133.5, 58.3, -130.0, 55.9,
+                -130.6, 54.6, -180.0, 51.0, -180.0, 72.0])) {
+            return true;  // Alaska
+        }
+        return inside(lat, lon, [
+            // Pacific coast, north to south
+            -124.8, 48.4, -124.6, 42.0, -124.4, 40.4, -122.5, 37.0, -120.6, 34.5, -117.1, 32.53,
+            // Mexican border, then the Rio Grande
+            -114.7, 32.72, -111.0, 31.33, -108.2, 31.33, -108.2, 31.78, -106.53, 31.785,
+            -106.48, 31.745, -106.38, 31.70, -105.0, 30.7, -104.4, 29.6, -103.2, 28.98, -102.4, 29.8, -101.4, 29.8,
+            -100.5, 28.6, -99.5, 27.5, -99.1, 26.4, -97.6, 25.93, -97.5, 25.885, -97.15, 25.95,
+            // Gulf and Atlantic coasts (generous: offshore doesn't matter)
+            -96.5, 25.8, -90.0, 28.5, -84.0, 29.0, -83.0, 24.4, -79.5, 24.4, -75.0, 35.3,
+            -69.9, 41.2, -67.0, 44.4,
+            // Canadian border, east to west: Maine, 45th parallel, St. Lawrence,
+            // the Great Lakes, the 49th parallel, the Strait of Juan de Fuca
+            -67.8, 47.1, -69.2, 47.45, -70.0, 46.7, -71.5, 45.0, -74.75, 45.0,
+            -75.1, 44.93, -75.5, 44.705, -75.66, 44.575, -75.8, 44.52, -76.4, 44.2, -79.0, 43.3, -79.0, 42.5, -82.5, 41.7,
+            -83.12, 42.05, -83.07, 42.31, -82.88, 42.36, -82.6, 42.5, -82.41, 42.95, -82.41, 43.1,
+            -82.4, 45.3, -83.6, 46.1, -84.12, 46.42, -84.36, 46.505, -84.6, 46.5, -85.0, 46.8, -88.4, 48.3, -89.6, 48.0, -95.15, 49.0,
+            -123.3, 49.0, -123.2, 48.3]);
+    }
+
+    // Ray casting: is (lat, lon) inside the outline?
+    function inside(lat as Float, lon as Float, p as Array<Float>) as Boolean {
+        var n = p.size() / 2;
+        var in = false;
+        var j = n - 1;
+        for (var i = 0; i < n; i++) {
+            var xi = p[2 * i];
+            var yi = p[2 * i + 1];
+            var xj = p[2 * j];
+            var yj = p[2 * j + 1];
+            if ((yi > lat) != (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) {
+                in = !in;
+            }
+            j = i;
+        }
+        return in;
+    }
+
     // Approximate distance in km (equirectangular; fine at these distances).
     function km(lat1 as Float, lon1 as Float, lat2 as Float, lon2 as Float) as Float {
         var x = (lon2 - lon1) * Math.cos((lat1 + lat2) / 2.0 * Math.PI / 180.0) * 111.32;

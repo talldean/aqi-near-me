@@ -14,6 +14,7 @@ import Toybox.Time;
 // Exit payload:
 //   "t" => fetch time (epoch s)
 //   "e" => null on success, else a reason: "nophone" "noloc" "http" "nodata" "server"
+//          "outside" (no AirNow area near, and outside the US: Canada, Mexico)
 //   "c" => HTTP / Communications response code (Number) or null
 //   "w" => AirNow's failure reason when the Open-Meteo fallback was used instead
 //   "d" => observation dict (see Store) or null
@@ -129,6 +130,11 @@ class AqiServiceDelegate extends System.ServiceDelegate {
 
     // AirNow can't be used: try the Open-Meteo estimate if the user allows it.
     hidden function primaryFailed(reason as String, code as Number or Null) as Void {
+        // No AirNow area near is a gap in the US, but the normal case in
+        // Canada and Mexico, where the estimate is the answer.
+        if (reason.equals("nodata") && !Loc.inUS(_lat, _lon)) {
+            reason = "outside";
+        }
         var fb = Application.Properties.getValue("useFallback");
         if (fb == true && !reason.equals("nophone")) {
             _warn = reason;
@@ -155,15 +161,14 @@ class AqiServiceDelegate extends System.ServiceDelegate {
     // {"current":{"time":"2026-12-14T01:00","interval":3600,"us_aqi":25,"pm2_5":9.3}, ...}
     function onOpenMeteo(code as Number, data as Dictionary or String or ByteArray or PersistedContent.Iterator or Null) as Void {
         if (code != 200 || !(data instanceof Dictionary) || !(data["current"] instanceof Dictionary)) {
-            // Report the AirNow problem; it's the one the user can fix.
-            finish(_warn, _warnCode, null);
+            omFailed(code);
             return;
         }
         var cur = data["current"] as Dictionary;
         var aqi = cur["us_aqi"];
         var obs = Aqi.isoUtcTime(cur["time"]);
         if (aqi == null || obs == null) {
-            finish(_warn, _warnCode, null);
+            omFailed(code);
             return;
         }
         var pm = cur["pm2_5"];
@@ -174,6 +179,17 @@ class AqiServiceDelegate extends System.ServiceDelegate {
             "o" => obs,
             "s" => "om"
         });
+    }
+
+    // The estimate failed too. Report the AirNow problem, the one the user
+    // can fix; but outside the US the estimate is the only source, so its
+    // own failure is the one to report.
+    hidden function omFailed(code as Number) as Void {
+        if ("outside".equals(_warn)) {
+            finish(code == -104 || code == -2 ? "nophone" : "http", code, null);
+        } else {
+            finish(_warn, _warnCode, null);
+        }
     }
 
     hidden function finish(err as String or Null, code as Number or Null, d as Dictionary or Null) as Void {

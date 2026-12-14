@@ -16,6 +16,7 @@ Targets: Forerunner 265 / 265S (`fr265`, `fr265s`). `minApiLevel` is 3.2 (Weathe
 ## Settings (in the Connect IQ / Garmin Connect phone app)
 - **AirNow API key**: get a free key at https://docs.airnowapi.org/. It is never hardcoded.
 - **Use Open-Meteo estimate**: fallback when AirNow can't be used, on by default.
+- **AQI Alert**: full-screen alert when the air turns Unhealthy (red) or worse, on by default.
 
 ## How it works
 - `AqiService.mc`: the background service. It runs on an hourly temporal event and never starts GPS.
@@ -34,6 +35,12 @@ Targets: Forerunner 265 / 265S (`fr265`, `fr265s`). `minApiLevel` is 3.2 (Weathe
   - AirNow: `40m ago · <reporting agency>` and `AirNow · preliminary` (AirNow data use guidelines);
   - Open-Meteo: `40m ago` and `Open-Meteo · estimate`. Open-Meteo has no place names, so the place is the first of these within 40 km: the phone's weather location name, then the area of the last AirNow reading; else coordinates (`40.0°N 75.2°W`). Garmin has deprecated the weather name field and the simulator returns null for it.
   - The glance's last line ends in `· prelim.` or `· estimate`.
+- `Alert.mc`: the **AQI Alert**, run by the background service after each successful fetch.
+  - It alerts when a reading is 151 or more (Unhealthy, red, or worse) and no reading in the 24 hours before it was. One alert per episode: while readings stay red, there is no repeat, and the next alert needs a full day without a red reading.
+  - It is a Connect IQ notification (`Notifications.showNotification`, API 5.1+): a full screen with the watch's usual vibration. The FR265 shows the title on the first screen (`AQI 162 Unhealthy`) and the body when opened (place, then `AirNow · preliminary` or `Open-Meteo · estimate`). It doesn't show the subtitle, so the title carries the number and category.
+  - Never during sleep: the alert is held while the watch is in Sleep Mode (`ActivityMonitor` `isSleepMode`, deprecated but still on the 265/265S), in Do Not Disturb, or inside the sleep window from the user's Garmin Connect profile (bedtime to wake time). A held alert goes out at the first fetch after waking, but only if that reading is still red or worse.
+  - The background service writes its own state: `rt` (time of the latest red reading) and `ap` (an alert is owed). Turning the setting off drops an owed alert.
+  - Needs the `Notifications` and `UserProfile` permissions; the store listing will show both.
 - Storage is compared by timestamp and never relies on `deleteValue`. `onBackgroundData` can run in a separate app instance, and in the simulator a running glance still saw keys that instance had deleted.
 
 ## Build
@@ -59,6 +66,7 @@ The `-a` part sends the settings definition. Without it, **File → Edit Persist
 - **Settings → Set Position** and **Settings → Set Weather** give fake location and weather. Use US points only (AirNow covers the US), for example 40.5, -80.0 near Pittsburgh.
 - **Simulation → Background Events → Temporal Event** runs a fetch. The first one after loading the app sometimes doesn't come back; fire it again.
 - **Settings → Connection Type → BLE → Not Connected** tests the "no phone" state.
+- **AQI Alert:** **Settings → Sleep Mode** and **Settings → Do Not Disturb** test the sleep hold. The alert's title shows first; click the watch's START button to open it and BACK to dismiss it (Escape doesn't). To test, temporarily force a red value in `AqiService.mc` and shorten `Alert.DAY` to 60 seconds, then revert both. The properties editor wouldn't open during testing, so test "setting off" by building with the property default set to `false`.
 - **File → Edit Persistent Storage → Edit Application.Properties** sets the API key. A value saved there overrides the one `scripts/sim.sh` builds in.
 
 ## Side-load to the watch

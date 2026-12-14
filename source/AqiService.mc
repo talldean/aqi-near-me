@@ -187,6 +187,11 @@ class AqiServiceDelegate extends System.ServiceDelegate {
             d["la"] = _lat;
             d["lo"] = _lon;
             d["lt"] = _lt;
+            // AQI Alert: a failure here must never cost the reading itself
+            try {
+                Alert.check(d);
+            } catch (ex) {
+            }
         }
         Background.exit({
             "t" => Time.now().value(),

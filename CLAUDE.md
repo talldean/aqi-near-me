@@ -17,6 +17,7 @@ Any change to how AirNow data is fetched, shown, labeled or published must follo
   - Hazardous `7E0023`
 - **Mark the data as preliminary.** Any display of AirNow observations must say so.
 - **Credit the source.** Credit the reporting agency (the response's `reportingAgency` field) and the EPA AirNow program in the app and the store listing.
+- **Alerts use the same values and labels.** The AQI Alert shows the fetched number unchanged and says `AirNow · preliminary` or `Open-Meteo · estimate`.
 - **Keep data current.** Don't extend refresh intervals in ways that leave users seeing stale data without warning. The STALE badge exists for this.
 - **Before store release,** notify the relevant agencies and the EPA AirNow program that the product relies on their data, and keep the developer's contact details current with AirNow.
 - **Keep Open-Meteo separate.** Open-Meteo data is not AirNow data. It must stay labeled "estimate" (the user chose this over "model estimate", which reads as jargon) and must never be presented as AirNow.

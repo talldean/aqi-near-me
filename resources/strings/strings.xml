@@ -3,4 +3,5 @@
     <string id="ApiKeyTitle">AirNow API key</string>
     <string id="ApiKeyPrompt">Free key from docs.airnowapi.org</string>
     <string id="FallbackTitle">Use Open-Meteo estimate if AirNow unavailable</string>
+    <string id="AlertTitle">AQI Alert when the air turns Unhealthy (red) or worse</string>
 </strings>

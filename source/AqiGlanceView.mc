@@ -4,6 +4,8 @@ import Toybox.WatchUi;
 
 (:glance)
 class AqiGlanceView extends WatchUi.GlanceView {
+    const AMBER = 0xFFAA00; // STALE
+    const BLUE = 0x5AA9E6;  // Updating (softer)
 
     function initialize() {
         GlanceView.initialize();
@@ -51,7 +53,9 @@ class AqiGlanceView extends WatchUi.GlanceView {
         // is stale, a "STALE: no phone" badge (the reason matters more then).
         if (three) {
             if (stale) {
-                badge(dc, x, y, fSm, hSm, "STALE: " + s[:why], maxX - x);
+                badge(dc, x, y, fSm, hSm, "STALE: " + s[:why], maxX - x, AMBER);
+            } else if (s[:updating] as Boolean) {
+                badge(dc, x, y, fSm, hSm, "Updating...", maxX - x, BLUE);
             } else {
                 var p = s[:p] as String;
                 var sp = p.find(" ");
@@ -71,18 +75,19 @@ class AqiGlanceView extends WatchUi.GlanceView {
         var age = (s[:age] as String) + ((s[:prelim] as Boolean) ? " · prelim." : "");
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, fSm, age, Graphics.TEXT_JUSTIFY_LEFT);
-        if (stale && !three) {
+        if (!three && (stale || s[:updating] as Boolean)) {
             var bx = x + dc.getTextWidthInPixels(age + " ", fSm);
-            badge(dc, bx, y, fSm, hSm, "STALE: " + s[:why], maxX - bx);
+            badge(dc, bx, y, fSm, hSm, stale ? "STALE: " + s[:why] : "Updating...", maxX - bx,
+                  stale ? AMBER : BLUE);
         }
     }
 
-    // Amber pill with black text, trimmed to maxW.
+    // Pill with black text, trimmed to maxW.
     hidden function badge(dc as Graphics.Dc, bx as Number, y as Number, f as Graphics.FontType,
-                          hf as Number, txt as String, maxW as Number) as Void {
+                          hf as Number, txt as String, maxW as Number, bg as Number) as Void {
         txt = Store.fit(dc, txt, f, maxW - 8);
         var bw = dc.getTextWidthInPixels(txt, f) + 8;
-        dc.setColor(0xFFAA00, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(bg, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(bx, y + 1, bw, hf - 2, 4);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.drawText(bx + 4, y, f, txt, Graphics.TEXT_JUSTIFY_LEFT);

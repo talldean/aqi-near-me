@@ -21,6 +21,7 @@ class AqiServiceDelegate extends System.ServiceDelegate {
 
     hidden var _lat as Float = 0.0;
     hidden var _lon as Float = 0.0;
+    hidden var _lt as Number = 0;   // when that location fix was taken
     hidden var _warn as String or Null = null;
     hidden var _warnCode as Number or Null = null;
 
@@ -39,6 +40,7 @@ class AqiServiceDelegate extends System.ServiceDelegate {
         }
         _lat = loc[0];
         _lon = loc[1];
+        _lt = loc[2];
 
         if (!System.getDeviceSettings().phoneConnected) {
             finish("nophone", null, null);
@@ -179,6 +181,13 @@ class AqiServiceDelegate extends System.ServiceDelegate {
     }
 
     hidden function finish(err as String or Null, code as Number or Null, d as Dictionary or Null) as Void {
+        if (d != null) {
+            // where (and as of when) this reading is for: drives the
+            // "moved" and "old location" checks in the foreground
+            d["la"] = _lat;
+            d["lo"] = _lon;
+            d["lt"] = _lt;
+        }
         Background.exit({
             "t" => Time.now().value(),
             "e" => err,

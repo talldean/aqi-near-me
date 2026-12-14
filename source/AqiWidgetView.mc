@@ -65,13 +65,13 @@ class AqiWidgetView extends WatchUi.View {
         var cy = h * 84 / 100;
         dc.drawText(cx, cy, f, Store.fit(dc, s[:credit] as String, f, chord(w, h, cy) - 16), ctr);
 
-        // stale badge with reason
-        if (stale) {
+        // "STALE: <reason>" (amber) or the softer "Updating..." (blue)
+        if (stale || s[:updating] as Boolean) {
             var by = h * 91 / 100;
-            var txt = Store.fit(dc, "STALE: " + s[:why], f, chord(w, h, by) - 24);
+            var txt = Store.fit(dc, stale ? "STALE: " + s[:why] : "Updating...", f, chord(w, h, by) - 24);
             var bw = dc.getTextWidthInPixels(txt, f) + 16;
             var bh = dc.getFontHeight(f);
-            dc.setColor(0xFFAA00, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(stale ? 0xFFAA00 : 0x5AA9E6, Graphics.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(cx - bw / 2, by - bh / 2, bw, bh, bh / 2);
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, by, f, txt, ctr);

@@ -1,18 +1,26 @@
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.Time;
 
 // Foreground-side persistence and the "what should we show" logic.
 //
 // Storage keys:
 //   "d"   last good observation: {"aqi","p" pollutant,"a" area|null,"o" obs epoch,
-//         "s" "an"|"om", "g" reporting agency|null, "f" fetch epoch}
+//         "s" "an"|"om", "g" reporting agency|null, "f" fetch epoch,
+//         "la","lo" location used, "lt" when that location fix was taken}
 //   "r"   last fetch attempt:    {"t" epoch, "e" reason|null, "c" code|null, "w" warn|null}
-//   "loc" [lat, lon, epoch]
+//   "loc" [lat, lon, fix epoch]  freshest location seen by the foreground
+//   "pq"  epoch a refresh was last requested; it is pending while newer than r.t
+//
+// Nothing here relies on deleteValue: onBackgroundData can run in a separate
+// app instance, and the simulator showed a running glance still seeing keys
+// that instance had deleted. Values are compared by timestamp instead.
 (:glance)
 module Store {
-    const STALE_OBS = 7200; // 2 h
+    const STALE_OBS = 7200;   // 2 h
+    const PENDING_MAX = 900;  // a requested refresh that hasn't run in 15 min isn't "Updating" any more
 
     function saveResult(data) as Void {
         if (!(data instanceof Dictionary)) {
@@ -30,8 +38,14 @@ module Store {
     // What to draw. Returns null when there has never been any data
     // (caller shows setupHint()); otherwise a dictionary:
     //   :aqi :color :cat :catShort :p :area :age ("obs 40m ago")
-    //   :stale (Boolean) :why (reason text or null) :model (Boolean)
+    //   :stale (Boolean)    show STALE: <why> and gray the number
+    //   :updating (Boolean) show "Updating..." instead: a refresh is on its way
+    //   :why (reason text or null) :model (Boolean)
     //   :credit (source credit text) :prelim (Boolean: show "preliminary")
+    //
+    // Rule: if something is wrong but a refresh is pending and we can still
+    // fetch (phone connected, and retrying could help), say "Updating" —
+    // softer than "Stale". If the refresh fails or can't happen, say "Stale".
     function state() as Dictionary or Null {
         var d = Application.Storage.getValue("d");
         if (!(d instanceof Dictionary)) {
@@ -43,14 +57,27 @@ module Store {
         var aqi = d["aqi"] as Number;
 
         var why = null;
+        var hopeless = false; // retrying won't fix it (no key / bad key)
         // A failure counts if it is at least as recent as the good data.
         if (r instanceof Dictionary && r["e"] != null && (r["t"] as Number) >= (d["f"] as Number)) {
             why = reasonText(r["e"], r["c"]);
+            hopeless = "nokey".equals(r["e"]) || ("http".equals(r["e"]) && r["c"] == 401);
         }
-        var stale = why != null || obsAge > STALE_OBS;
-        if (why == null && stale) {
+        if (why == null && movedFrom(d)) {
+            why = "moved";
+        }
+        if (why == null && d["lt"] != null && now - (d["lt"] as Number) > Loc.STALE_LOC) {
+            why = "old location";
+        }
+        if (why == null && obsAge > STALE_OBS) {
             why = "old data";
         }
+
+        var updating = why != null && !hopeless && Sched.pending(r)
+                && now - (Application.Storage.getValue("pq") as Number) < PENDING_MAX
+                && System.getDeviceSettings().phoneConnected;
+        var stale = why != null && !updating;
+
         var model = "om".equals(d["s"]);
         return {
             :aqi => aqi,
@@ -61,6 +88,7 @@ module Store {
             :area => model ? "model estimate" : d["a"],
             :age => "obs " + ago(obsAge),
             :stale => stale,
+            :updating => updating,
             :why => why,
             :model => model,
             // AirNow data must be credited and marked preliminary (data use guidelines)
@@ -70,6 +98,16 @@ module Store {
     }
 
     // No data ever: tell the user what to do instead of showing a zero.
+    // True when the freshest known location is ~25 mi or more from where the
+    // shown reading was fetched for.
+    function movedFrom(d as Dictionary) as Boolean {
+        var loc = Application.Storage.getValue("loc");
+        if (!(loc instanceof Array) || d["la"] == null || d["lo"] == null) {
+            return false;
+        }
+        return Loc.km(loc[0] as Float, loc[1] as Float, d["la"] as Float, d["lo"] as Float) > Loc.MOVED_KM;
+    }
+
     function setupHint() as String {
         var key = Application.Properties.getValue("apiKey");
         var noKey = key == null || !(key instanceof String) || key.length() == 0;

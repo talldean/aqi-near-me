@@ -19,11 +19,18 @@ Targets: Forerunner 265 / 265S (`fr265`, `fr265s`). `minApiLevel` is 3.2 (Weathe
 
 ## How it works
 - `AqiService.mc`: the background service. It runs on an hourly temporal event and never starts GPS.
-  - Location comes from, in order: the activity location, then the phone's weather location, then the last location the foreground cached.
-  - It keeps only a few fields and returns them with `Background.exit()`.
+  - Location: the **freshest** of the activity location, the last known position (`Position.getInfo`), the phone's weather observation location and the last location the foreground cached. Each one carries a timestamp, and the newest wins.
+  - It keeps only a few fields, including the location it used and when that fix was taken, and returns them with `Background.exit()`.
 - `AqiApp.onBackgroundData`: the foreground saves the result to `Application.Storage`.
-- `Sched.onOpen`: when the glance or widget opens, it caches your location. If the last fetch is more than 60 minutes old (or a failure is more than 5 minutes old), it registers a one-shot event, no sooner than 5 minutes after the last one.
-- `Store.state`: the data is **stale** if the observation is more than 2 hours old, or if the latest fetch failed. The number turns gray and a `STALE: <reason>` badge appears. The reasons are no phone, no location, no API key, bad API key, HTTP nnn, no monitors, and timeout. With no data at all, it shows a setup hint.
+- `Sched.onOpen`: when the glance or widget opens, it caches your location and asks for a refresh (a one-shot event, no sooner than 5 minutes after the last one) if any of these is true:
+  - the last fetch is more than 60 minutes old, or a failure is more than 5 minutes old;
+  - you are more than 40 km (about 25 miles) from where the shown reading was fetched for;
+  - the reading's location is more than 2 hours old and a newer one is available.
+- `Store.state`: when something is wrong with the shown reading, the glance and widget say one of two things:
+  - **Updating...** (blue) when a refresh is pending (requested less than 15 minutes ago), the phone is connected, and retrying could help. The number keeps its color.
+  - **STALE: <reason>** (amber, gray number) otherwise, including when the refresh fails. The reasons are moved, old location, old data (observation more than 2 hours old), no phone, no location, no API key, bad API key, HTTP nnn, no monitors, and timeout.
+  - With no data at all, it shows a setup hint.
+- Storage is compared by timestamp and never relies on `deleteValue`. `onBackgroundData` can run in a separate app instance, and in the simulator a running glance still saw keys that instance had deleted.
 
 ## Build
 ```bash
@@ -39,7 +46,8 @@ The signing key is `~/Garmin/developer_key.der`. **Back it up.** Store updates m
 "$SDK/bin/monkeydo" bin/AqiWidget.prg fr265 -a "bin/AqiWidget-settings.json:GARMIN/Settings/AQIWIDGET-settings.json"
 ```
 The `-a` part sends the settings definition. Without it, **File → Edit Persistent Storage → Edit Application.Properties** says "No settings file found".
-- **Settings → Set Position** and **Settings → Set Weather** give fake location and weather.
+- **Settings → Set Position** and **Settings → Set Weather** give fake location and weather. Use US points only (AirNow covers the US), for example 40.5, -80.0 near Pittsburgh.
+- **Simulation → Background Events → Temporal Event** runs a fetch. The first one after loading the app sometimes doesn't come back; fire it again.
 - **Settings → Connection Type → BLE → Not Connected** tests the "no phone" state.
 - **File → Edit Persistent Storage → Edit Application.Properties** sets the API key.
 - **Simulation → Background Events → Temporal Event** forces a fetch.

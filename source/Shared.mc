@@ -53,6 +53,23 @@ module Loc {
         return best;
     }
 
+    // A place name for (lat, lon): the phone's weather location name, if that
+    // location is within MOVED_KM; else null (the caller shows coordinates).
+    // Used to name Open-Meteo readings, which come with no place name.
+    function place(lat as Float, lon as Float) as String or Null {
+        if (Toybox has :Weather && Weather has :getCurrentConditions) {
+            var wc = Weather.getCurrentConditions();
+            if (wc != null && wc.observationLocationName instanceof String
+                    && wc.observationLocationPosition != null) {
+                var d = wc.observationLocationPosition.toDegrees();
+                if (km(lat, lon, d[0].toFloat(), d[1].toFloat()) < MOVED_KM) {
+                    return wc.observationLocationName;
+                }
+            }
+        }
+        return null;
+    }
+
     // Keep whichever of `best` and (p, t) is newer.
     function pick(best as [Float, Float, Number] or Null, p as Position.Location or Null, t as Number)
             as [Float, Float, Number] or Null {

@@ -39,35 +39,61 @@ class AqiWidgetView extends WatchUi.View {
         dc.drawArc(cx, h / 2, w / 2 - h / 40, Graphics.ARC_COUNTER_CLOCKWISE, 30, 150);
         dc.setPenWidth(1);
 
-        // area / "model estimate"
+        // APPROVED SPACING (user, 2026-12-14), on every watch size; don't change
+        // it when adjusting anything else:
+        //   - The "US AQI", age, credit and badge lines: the credit line sits at
+        //     79%; the lines above it are packed upward one XTINY line height
+        //     apart (34 px on a 265); the badge goes 1 1/4 lines below it.
+        //   - The category ("Good") sits a little farther above "US AQI" than
+        //     those lines are from each other (1/5 of a line extra), so the
+        //     screen reads as two halves: place / number / category on top,
+        //     details below.
+        //   - The number fills the space between the place name and the
+        //     category, with equal gaps above and below (see drawNumber).
+        var f = Graphics.FONT_XTINY;
+        var hx = dc.getFontHeight(f);
+        var cy = h * 79 / 100;           // credit
+        var by = cy + hx + hx / 4;       // badge
+        var ay = cy - hx;                // age · agency
+        var py = ay - hx;                // US AQI · pollutant
+        var hs = dc.getFontHeight(Graphics.FONT_SMALL);
+        var caty = py - hx / 2 - hs / 2 - hx / 5; // category, with a slightly bigger gap below
+        var areaY = h * 19 / 100;
+
+        // area (AirNow reporting area, or the place name for an estimate)
         var area = s[:area];
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 20 / 100, Graphics.FONT_XTINY, area != null ? area : "", ctr);
+        dc.drawText(cx, areaY, f, area != null ? Store.fit(dc, area as String, f, chord(w, h, areaY) - 16) : "", ctr);
 
-        // big number
+        // big number: sized so its digits fill the space between the place
+        // name and the category with equal gaps above and below. The gap and
+        // the extra pixel above were tuned by eye on the 265 (416 px) and
+        // scale with the screen: px(n) is n pixels on a 416 px screen.
         dc.setColor(stale ? 0x7A7A7A : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 41 / 100, Graphics.FONT_NUMBER_HOT, (s[:aqi] as Number).toString(), ctr);
+        drawNumber(dc, cx, areaY + hx * 286 / 1000 + px(h, 1), // place name's baseline, +1 px
+                   caty - hs * 319 / 1000,                    // top of the category's capitals
+                   hx * 7 / 20 + px(h, 2), (s[:aqi] as Number).toString());
 
         // category, pollutant
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 60 / 100, Graphics.FONT_SMALL, s[:cat] as String, ctr);
+        dc.drawText(cx, caty, Graphics.FONT_SMALL, s[:cat] as String, ctr);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 69 / 100, Graphics.FONT_XTINY, "US AQI · " + s[:p], ctr);
+        dc.drawText(cx, py, f, "US AQI · " + s[:p], ctr);
 
-        // "40m ago · preliminary" — AirNow data must be marked preliminary
-        var f = Graphics.FONT_XTINY;
+        // "40m ago · <reporting agency>", trimmed to the round screen's width
+        var age = s[:age] as String;
+        if (s[:agency] instanceof String) {
+            age += " · " + s[:agency];
+        }
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 77 / 100, f,
-                    (s[:age] as String) + ((s[:prelim] as Boolean) ? " · preliminary" : ""), ctr);
+        dc.drawText(cx, ay, f, Store.fit(dc, age, f, chord(w, h, ay) - 16), ctr);
 
-        // source credit: "AirNow · <reporting agency>" (or "Open-Meteo model"),
-        // trimmed to the width of the round screen at that height
-        var cy = h * 84 / 100;
+        // "AirNow · preliminary" (AirNow data must be credited and marked
+        // preliminary) or "Open-Meteo · estimate"
         dc.drawText(cx, cy, f, Store.fit(dc, s[:credit] as String, f, chord(w, h, cy) - 16), ctr);
 
         // "Stale: <reason>" (amber) or the softer "Updating" (blue)
         if (stale || s[:updating] as Boolean) {
-            var by = h * 91 / 100;
             var txt = Store.fit(dc, stale ? "Stale: " + s[:why] : "Updating", f, chord(w, h, by) - 24);
             var bw = dc.getTextWidthInPixels(txt, f) + 16;
             var bh = dc.getFontHeight(f);
@@ -76,6 +102,43 @@ class AqiWidgetView extends WatchUi.View {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, by, f, txt, ctr);
         }
+    }
+
+    // Draw `txt` so its digits sit between y0 and y1 with `gap` px above and
+    // below. Uses the watch's own scalable number face where it has one (the
+    // Fenix's Bionic, else Roboto), so the digits can be sized exactly;
+    // otherwise FONT_NUMBER_HOT, centered on its digits.
+    hidden function drawNumber(dc as Graphics.Dc, cx as Number, y0 as Number, y1 as Number,
+                               gap as Number, txt as String) as Void {
+        var want = y1 - y0 - 2 * gap;      // digit height we want
+        var font = Graphics.FONT_NUMBER_HOT as Graphics.FontType;
+        var cap = 0.711;                   // digit height / em size (Roboto)
+        var em = dc.getFontHeight(font) / 1.176;
+        if (Graphics has :getVectorFont) {
+            // A vector font's :size is its line height. Digit height as a share
+            // of that, measured in the simulator: the Fenix's Bionic 0.49,
+            // Roboto 0.59. Bionic first, so a watch keeps its own number face.
+            var faces = ["BionicMedium", "RobotoRegular"];
+            var caps = [0.49, 0.59];
+            for (var i = 0; i < faces.size(); i++) {
+                var vf = Graphics.getVectorFont({:face => faces[i], :size => (want / caps[i]).toNumber()});
+                if (vf != null) {
+                    font = vf;
+                    cap = caps[i];
+                    em = want / cap;
+                    break;
+                }
+            }
+        }
+        // digits: baseline at y1 - gap, top at baseline - cap * em
+        var base = y1 - gap - (want - cap * em) / 2;   // re-center if the font isn't exactly `want`
+        dc.drawText(cx, base - Graphics.getFontAscent(font), font, txt, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    // n pixels on a 416 px screen, scaled to this one (rounded, at least 1).
+    hidden function px(h as Number, n as Number) as Number {
+        var v = (n * h + 208) / 416;
+        return v < 1 ? 1 : v;
     }
 
     // Width of a round screen at height y.

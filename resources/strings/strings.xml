@@ -2,5 +2,5 @@
     <string id="AppName">AQI Near Me</string>
     <string id="ApiKeyTitle">AirNow API key</string>
     <string id="ApiKeyPrompt">Free key from docs.airnowapi.org</string>
-    <string id="FallbackTitle">Use model estimate (Open-Meteo) if AirNow unavailable</string>
+    <string id="FallbackTitle">Use Open-Meteo estimate if AirNow unavailable</string>
 </strings>

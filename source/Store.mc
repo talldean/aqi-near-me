@@ -13,6 +13,8 @@ import Toybox.Time;
 //   "r"   last fetch attempt:    {"t" epoch, "e" reason|null, "c" code|null, "w" warn|null}
 //   "loc" [lat, lon, fix epoch]  freshest location seen by the foreground
 //   "pq"  epoch a refresh was last requested; it is pending while newer than r.t
+//   "pl"  [name, lat, lon] place name of the last AirNow reading, reused to
+//         name Open-Meteo estimates (which have none) taken nearby
 //
 // Nothing here relies on deleteValue: onBackgroundData can run in a separate
 // app instance, and the simulator showed a running glance still seeing keys
@@ -31,6 +33,13 @@ module Store {
         var d = data["d"];
         if (d instanceof Dictionary) {
             d["f"] = t;
+            if (d["la"] != null && d["lo"] != null) {
+                if ("an".equals(d["s"]) && d["a"] instanceof String) {
+                    Application.Storage.setValue("pl", [d["a"], d["la"], d["lo"]]);
+                } else if ("om".equals(d["s"]) && d["a"] == null) {
+                    d["a"] = nearName(d["la"].toFloat(), d["lo"].toFloat());
+                }
+            }
             Application.Storage.setValue("d", d);
             // The background may have found a newer fix than the one the
             // foreground cached; keep "loc" the freshest, or the moved check
@@ -49,7 +58,8 @@ module Store {
     //   :stale (Boolean)    show Stale: <why> and gray the number
     //   :updating (Boolean) show "Updating" instead: a refresh is on its way
     //   :why (reason text or null) :model (Boolean)
-    //   :credit (source credit text) :prelim (Boolean: show "preliminary")
+    //   :agency (reporting agency or null) :credit ("AirNow · preliminary" /
+    //   "Open-Meteo · estimate") :prelim (Boolean: AirNow)
     //
     // Rule: if something is wrong but a refresh is pending and we can still
     // fetch (phone connected, and retrying could help), say "Updating" —
@@ -93,16 +103,55 @@ module Store {
             :cat => category(aqi),
             :catShort => categoryShort(aqi),
             :p => d["p"],
-            :area => model ? "model estimate" : d["a"],
+            // Open-Meteo has no place names: phone weather location, else coordinates
+            :area => d["a"] != null ? d["a"] : (model ? placeOf(d) : null),
             :age => ago(obsAge),
             :stale => stale,
             :updating => updating,
             :why => why,
             :model => model,
-            // AirNow data must be credited and marked preliminary (data use guidelines)
-            :credit => model ? "Open-Meteo model" : (d["g"] instanceof String ? "AirNow · " + d["g"] : "EPA AirNow"),
+            // AirNow data must be credited and marked preliminary (data use guidelines);
+            // Open-Meteo is marked as an estimate so it's never mistaken for AirNow.
+            :agency => model ? null : d["g"],
+            :credit => model ? "Open-Meteo · estimate" : "AirNow · preliminary",
             :prelim => !model
         };
+    }
+
+    // Name for an Open-Meteo reading saved without one: a nearby place name,
+    // else "39.3°N 116.2°W".
+    function placeOf(d as Dictionary) as String or Null {
+        if (d["la"] == null || d["lo"] == null) {
+            return null;
+        }
+        var n = nearName(d["la"].toFloat(), d["lo"].toFloat());
+        return n != null ? n : coords(d["la"], d["lo"]);
+    }
+
+    // A place name within ~25 mi of (lat, lon): the phone's weather location
+    // name, else the last AirNow reporting area; null if neither is near.
+    function nearName(lat as Float, lon as Float) as String or Null {
+        var n = Loc.place(lat, lon);
+        if (n != null) {
+            return n;
+        }
+        var pl = Application.Storage.getValue("pl");
+        if (pl instanceof Array && pl.size() >= 3
+                && Loc.km(lat, lon, pl[1].toFloat(), pl[2].toFloat()) < Loc.MOVED_KM) {
+            return pl[0] as String;
+        }
+        return null;
+    }
+
+    // "39.3°N 116.2°W"
+    function coords(la, lo) as String or Null {
+        if (la == null || lo == null) {
+            return null;
+        }
+        var a = la.toFloat();
+        var o = lo.toFloat();
+        return (a < 0 ? -a : a).format("%.1f") + "°" + (a < 0 ? "S " : "N ")
+                + (o < 0 ? -o : o).format("%.1f") + "°" + (o < 0 ? "W" : "E");
     }
 
     // No data ever: tell the user what to do instead of showing a zero.
@@ -127,7 +176,7 @@ module Store {
         if (r instanceof Dictionary && r["e"] != null) {
             return "No data yet:\n" + reasonText(r["e"], r["c"]);
         }
-        return noKey ? "Waiting for data\n(no key: model only)" : "Waiting for\nfirst update";
+        return noKey ? "Waiting for data\n(no key: estimate only)" : "Waiting for\nfirst update";
     }
 
     function reasonText(e, c) as String {

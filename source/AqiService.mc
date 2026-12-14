@@ -131,7 +131,7 @@ class AqiServiceDelegate extends System.ServiceDelegate {
         });
     }
 
-    // AirNow can't be used: try the model fallback if the user allows it.
+    // AirNow can't be used: try the Open-Meteo estimate if the user allows it.
     hidden function primaryFailed(reason as String, code as Number or Null) as Void {
         var fb = Application.Properties.getValue("useFallback");
         if (fb == true && !reason.equals("nophone")) {
@@ -174,7 +174,7 @@ class AqiServiceDelegate extends System.ServiceDelegate {
         finish(null, code, {
             "aqi" => aqi.toNumber(),
             "p" => pm == null ? "PM2.5" : "PM2.5 " + pm.toFloat().format("%.0f") + "ug",
-            "a" => null,
+            "a" => Loc.place(_lat, _lon),
             "o" => obs,
             "s" => "om"
         });

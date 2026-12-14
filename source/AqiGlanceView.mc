@@ -49,7 +49,7 @@ class AqiGlanceView extends WatchUi.GlanceView {
         dc.drawText(x + nw, y, fBig, Store.fit(dc, s[:catShort] as String, fBig, maxX - x - nw), Graphics.TEXT_JUSTIFY_LEFT);
         y += hBig;
 
-        // line 2: "PM2.5 · Seattle" / "PM2.5 · model estimate" — or, when the data
+        // line 2: "PM2.5 · Seattle" — or, when the data
         // is stale, a "Stale: no phone" badge (the reason matters more then).
         if (three) {
             if (stale) {
@@ -70,9 +70,10 @@ class AqiGlanceView extends WatchUi.GlanceView {
             y += hSm;
         }
 
-        // last line: "40m ago · prelim." (with a short badge if there was no room above)
-        // AirNow observations must be marked preliminary (data use guidelines).
-        var age = (s[:age] as String) + ((s[:prelim] as Boolean) ? " · prelim." : "");
+        // last line: "40m ago · prelim." / "40m ago · estimate" (with a short badge
+        // if there was no room above). AirNow observations must be marked
+        // preliminary (data use guidelines); Open-Meteo must read as an estimate.
+        var age = (s[:age] as String) + ((s[:prelim] as Boolean) ? " · prelim." : " · estimate");
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, fSm, age, Graphics.TEXT_JUSTIFY_LEFT);
         if (!three && (stale || s[:updating] as Boolean)) {

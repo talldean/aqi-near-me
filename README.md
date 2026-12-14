@@ -36,9 +36,11 @@ The signing key is `~/Garmin/developer_key.der`. **Back it up.** Store updates m
 ## Simulator
 ```bash
 "$SDK/bin/connectiq" &          # start the simulator
-"$SDK/bin/monkeydo" bin/AqiWidget.prg fr265
+"$SDK/bin/monkeydo" bin/AqiWidget.prg fr265 -a "bin/AqiWidget-settings.json:GARMIN/Settings/AQIWIDGET-settings.json"
 ```
-- **Settings → Set Position** and **Simulation → Weather** give fake location and weather.
+The `-a` part sends the settings definition. Without it, **File → Edit Persistent Storage → Edit Application.Properties** says "No settings file found".
+- **Settings → Set Position** and **Settings → Set Weather** give fake location and weather.
+- **Settings → Connection Type → BLE → Not Connected** tests the "no phone" state.
 - **File → Edit Persistent Storage → Edit Application.Properties** sets the API key.
 - **Simulation → Background Events → Temporal Event** forces a fetch.
 

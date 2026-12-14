@@ -1,0 +1,64 @@
+# Connect IQ store listing (draft)
+
+Paste into the store form after uploading `AqiWidget.iq` (https://apps.garmin.com/en-US/developer/upload). Garmin shows the listing fields only after the upload is validated, so field names here may not match the form exactly.
+
+## Title
+
+AQI Near Me
+
+## Description
+
+See the air quality where you are, right on your wrist. Simple, light and free.
+
+AQI Near Me shows the current US Air Quality Index (AQI) near you, as a glance and a full-screen view.  It also triggers alerts during waking hours for suddenly unhealthy air quality.
+
+HIGHLIGHTS
+- Free. The air where we live isn't great, and we'd rather more people see the data than make a few hundred bucks.
+- Easy on your battery. It never turns on GPS; it uses locations your watch already has, like your last activity or your phone's weather location.
+- Fresh data.  It updates around once an hour, or when you've travelled far enough to be near another reporting station.  It'll show the last update time, so you can trust it.  And if it's out of date, it'll show that clearly, and try to show why.
+- Alerts. It has optional notifications for bad air days, which also won't go off while you sleep.  You can turn it off in app settings.
+
+WHAT YOU SEE
+- This shows the AQI number in the six official US EPA categories:
+  - Good, Moderate, Unhealthy for Sensitive Groups, Unhealthy, Very Unhealthy, Hazardous.
+- You'll see the main pollutant, the nearest reporting station, how old the reading is, and the agency that reported it.
+
+PRIVACY
+- Your location stays on your watch. To get readings, the app sends only a rough area, about 14 miles across, to the app's server, and picks the nearest station itself. No account, no API key, no tracking, no ads.
+- If AirNow isn't available, the Open-Meteo estimate is requested for your location directly from Open-Meteo.
+
+DATA AND CREDITS
+- The primary data is from the US EPA AirNow (https://www.airnow.gov) and the federal, state, local and tribal air quality agencies that report to it. Each reading shows its reporting agency.  AirNow datasets are preliminary: to show fresher data, this uses their data *before* it's fully verified, they may change it later for long-term reporting.
+- The fallback datasource is Open-Meteo (https://open-meteo.com). These are labeled as estimates, and are not asssociated with AirNow.
+- All of this is for information only; it's not for legal, medical, or emergency decisions.
+
+PERMISSIONS NEEDED
+- Positioning: to find air quality near you.
+- Background and Communications: to refresh hourly through your phone.
+- Notifications: for the AQI Alert.
+- User Profile: to read your sleep schedule, so alerts never wake you.
+
+## What's new (1.0.0)
+
+First release: AQI glance and full view, AQI Alert, Open-Meteo estimate fallback.
+
+## Supported devices
+
+Forerunner 265, Forerunner 265S.
+
+## Screenshots
+
+1. `screenshots/1-good-glance.jpg`: the glance
+2. `screenshots/2-good-widget.jpg`: the full view
+3. `screenshots/4-updating-widget.jpg`: Updating
+4. `screenshots/7-fallback-widget.jpg`: Open-Meteo estimate
+5. `screenshots/9-fr265s-widget.jpg`: Forerunner 265S
+6. `screenshots/levels-demo/4-unhealthy-alert.jpg`: the AQI Alert
+
+## Store icon
+
+Still needed: 500 x 500 px, sRGB, about 10 px of padding, on a solid background color that isn't black or transparent, with no Garmin branding (Garmin brand guidelines). The current launcher icon is only 60 x 60 px.
+
+## Still to check in the form
+
+- Category, price (free), support contact, and whether a privacy policy is required. These aren't on Garmin's public pages.

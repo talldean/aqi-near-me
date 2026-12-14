@@ -1,6 +1,4 @@
 <properties>
-    <!-- Never hardcode the key: the user enters it in the Connect IQ / Garmin Connect app settings. -->
-    <property id="apiKey" type="string"></property>
     <!-- When AirNow can't be used, fall back to Open-Meteo (no key), labeled "estimate". -->
     <property id="useFallback" type="boolean">true</property>
     <!-- Full-screen "AQI Alert" when the air first turns Unhealthy (red) or worse in a day; never during sleep. -->

@@ -1,0 +1,13 @@
+# Cloudflare Worker for AQI Near Me. Deploy with `npm run deploy` (see README.md).
+name = "aqi-near-me"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Just after AirNow updates reportingarea.dat (:25 and :55).
+[triggers]
+crons = ["28,58 * * * *"]
+
+[[kv_namespaces]]
+binding = "AQ"
+id = "cfa5186407194e1cb893d67a769781f0"

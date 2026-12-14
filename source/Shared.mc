@@ -180,46 +180,6 @@ module Sched {
 // ---------------------------------------------------------------- AQI helpers
 (:background, :glance)
 module Aqi {
-    // AirNow labels -> UTC offset in hours. localTimeZone follows DST ("PDT").
-    function tzOffset(tz) as Number or Null {
-        if (!(tz instanceof String)) {
-            return null;
-        }
-        var t = tz.toUpper();
-        var names = ["UTC", "GMT", "HST", "AKST", "AKDT", "PST", "PDT", "MST", "MDT",
-                     "CST", "CDT", "EST", "EDT", "AST", "ADT", "SST", "CHST"];
-        var offs  = [0, 0, -10, -9, -8, -8, -7, -7, -6, -6, -5, -5, -4, -4, -3, -11, 10];
-        for (var i = 0; i < names.size(); i++) {
-            if (t.equals(names[i])) {
-                return offs[i];
-            }
-        }
-        return null;
-    }
-
-    // dateObserved "2026-10-24", hourObserved "19:00" (start of NowCast hour),
-    // localTimeZone "PDT"  ->  epoch seconds (UTC)
-    function airNowObsTime(date, hour, tz) as Number or Null {
-        if (!(date instanceof String) || date.length() < 10) {
-            return null;
-        }
-        var h = hour;
-        if (h instanceof String) {
-            h = h.substring(0, h.find(":") != null ? h.find(":") : h.length()).toNumber();
-        }
-        if (!(h instanceof Number)) {
-            return null;
-        }
-        var m = ymdh(date, h);
-        if (m == null) {
-            return null;
-        }
-        var off = tzOffset(tz);
-        // Unknown label: the reporting area is near us, so use the watch's zone.
-        var offSec = off != null ? off * 3600 : System.getClockTime().timeZoneOffset;
-        return m - offSec;
-    }
-
     // Open-Meteo "2026-12-14T01:00" with timezone=GMT -> epoch seconds
     function isoUtcTime(s) as Number or Null {
         if (!(s instanceof String) || s.length() < 13) {

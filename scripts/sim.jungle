@@ -1,6 +1,0 @@
-# Simulator-only build used by scripts/sim.sh. Same app, but its properties
-# come from local/gen (generated with your AirNow key as the default).
-# Never use this for a store build: use monkey.jungle.
-project.manifest = ../manifest.xml
-base.sourcePath = ../source
-base.resourcePath = ../resources/drawables;../resources/settings;../resources/strings;../local/gen/properties

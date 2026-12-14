@@ -1,0 +1,93 @@
+// Pure helpers for the AQI Near Me server: read AirNow's public
+// reportingarea.dat file, and pick the reporting areas a watch in one grid
+// cell might be nearest to. No Cloudflare APIs here, so Node can test it.
+
+export const FILE_URL = "https://files.airnowtech.org/airnow/today/reportingarea.dat";
+
+// Grid cell: 0.2° of latitude by 0.25° of longitude, about 14 miles a side in
+// the lower 48. The watch sends only its cell, never its location.
+// Must match the watch (source/AqiService.mc).
+export const CELL_LAT = 0.2;
+export const CELL_LON = 0.25;
+
+// The watch ignores areas farther than this (Loc.MOVED_KM * 2, source/Shared.mc).
+export const LIMIT_KM = 80;
+
+// Same distance formula as the watch (Loc.km): equirectangular.
+export function km(lat1, lon1, lat2, lon2) {
+  const x = (lon2 - lon1) * Math.cos(((lat1 + lat2) / 2) * Math.PI / 180) * 111.32;
+  const y = (lat2 - lat1) * 110.57;
+  return Math.sqrt(x * x + y * y);
+}
+
+// UTC offsets of the time zone labels AirNow uses. "AKT" carries no
+// standard/daylight marker, so it follows the US daylight-saving dates.
+const TZ = { UTC: 0, GMT: 0, HST: -10, AKST: -9, AKDT: -8, PST: -8, PDT: -7, MST: -7, MDT: -6,
+  CST: -6, CDT: -5, EST: -5, EDT: -4, AST: -4, ADT: -3, SST: -11, CHST: 10 };
+
+function usDaylight(y, m, d) {
+  // second Sunday of March to first Sunday of November
+  const sun = (month, nth) => { const first = new Date(Date.UTC(y, month, 1)).getUTCDay(); return 1 + ((7 - first) % 7) + 7 * (nth - 1); };
+  const t = m * 100 + d;
+  return t >= 200 + sun(2, 2) && t < 1000 + sun(10, 1);
+}
+
+// "12/14/26", "7:00", "HST" -> epoch seconds, or null
+function obsTime(date, time, tz) {
+  const dm = /^(\d{1,2})\/(\d{1,2})\/(\d{2})$/.exec(date);
+  const tm = /^(\d{1,2}):00$/.exec(time);
+  if (!dm || !tm) return null;
+  const y = 2000 + Number(dm[3]), m = Number(dm[1]) - 1, d = Number(dm[2]);
+  let off = TZ[tz];
+  if (tz === "AKT") off = usDaylight(y, m, d) ? -8 : -9;
+  if (off === undefined) return null;
+  return Date.UTC(y, m, d, Number(tm[1])) / 1000 - off * 3600;
+}
+
+// reportingarea.dat, one row per area, pollutant and day:
+// IssueDate|ValidDate|ValidTime|TimeZone|RecordSequence|DataType|PrimaryFlag|
+// ReportingArea|StateCode|Latitude|Longitude|ParameterName|AQIValue|AQICategory|
+// ActionDay|Discussion|ForecastSource
+// Keeps the current observations (DataType "O") of US areas, one per area: the
+// pollutant with the highest AQI, as the watch did with the AirNow API. The AQI
+// is passed on exactly as received.
+// Returns [[name, lat, lon, aqi, pollutant, observedEpoch, agency], ...]
+export function parse(text) {
+  const best = new Map();
+  for (const line of text.split("\n")) {
+    const f = line.split("|");
+    if (f.length < 17 || f[5] !== "O" || f[8].trim() === "") continue;
+    if (!/^\d+$/.test(f[12])) continue;
+    const lat = Number(f[9]), lon = Number(f[10]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const o = obsTime(f[1], f[2], f[3]);
+    if (o === null) continue;
+    const aqi = Number(f[12]);
+    const key = f[7] + "|" + f[8] + "|" + f[9] + "|" + f[10];
+    const cur = best.get(key);
+    if (cur && (cur[3] > aqi || (cur[3] === aqi && !(f[6] === "Y")))) continue;
+    best.set(key, [f[7], lat, lon, aqi, f[11], o, f[16].trim()]);
+  }
+  return [...best.values()];
+}
+
+// The areas that could be the nearest one, within LIMIT_KM, from some point
+// in cell (y, x). Every point of the cell is no farther than `reach` from
+// the area whose farthest cell corner is closest, so any area that's farther
+// than that from the whole cell can never win.
+export function cell(areas, y, x) {
+  const lat0 = y * CELL_LAT, lat1 = lat0 + CELL_LAT;
+  const lon0 = x * CELL_LON, lon1 = lon0 + CELL_LON;
+  let reach = LIMIT_KM;
+  for (const a of areas) {
+    const far = Math.max(km(lat0, lon0, a[1], a[2]), km(lat0, lon1, a[1], a[2]),
+                         km(lat1, lon0, a[1], a[2]), km(lat1, lon1, a[1], a[2]));
+    if (far < reach) reach = far;
+  }
+  reach = reach * 1.02 + 1; // margin for the flat-earth formula
+  return areas.filter(a => {
+    const la = Math.min(Math.max(a[1], lat0), lat1);
+    const lo = Math.min(Math.max(a[2], lon0), lon1);
+    return km(la, lo, a[1], a[2]) <= reach;
+  });
+}

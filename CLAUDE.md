@@ -7,7 +7,7 @@ Garmin Connect IQ widget (with glance) for the Forerunner 265 / 265S that shows 
 Any change to how AirNow data is fetched, shown, labeled or published must follow the
 **[AirNow Data Exchange Guidelines](airnow-data-use-guidelines.md)** (August 2025; formerly "Data Use Guidelines"). For this widget that means:
 
-- **Show values as received.** Display `nowcastAQI` unchanged. Never smooth, round, average or otherwise alter AirNow values.
+- **Show values as received.** Display the AQI from AirNow's file (passed on by the server) unchanged. Never smooth, round, average or otherwise alter AirNow values.
 - **Use the official AQI colors.** Use the EPA RGB values from the AQI Technical Assistance Document:
   - Good `00E400`
   - Moderate `FFFF00`
@@ -24,8 +24,7 @@ Any change to how AirNow data is fetched, shown, labeled or published must follo
 
 ## Project facts
 
-- **AirNow endpoint:** `https://www.airnowapi.org/aq/observation/current/ziplatlong/` (2026 service). The old `/aq/observation/latLong/current/` was retired 2026-09-30.
+- **AirNow data:** the server in `server/` (a Cloudflare Worker) reads AirNow's public `reportingarea.dat` file every 30 minutes; no API key anywhere. The watch sends only its grid cell (about 14 miles) and picks the nearest area itself. The cell size and the 80 km limit must match in `server/src/airnow.js` and `source/AqiService.mc`. The developer deploys the server from their own Cloudflare account; see `server/README.md`.
 - **Build:** Connect IQ SDK 9.3.1. Java comes from Homebrew `openjdk@17`, so prepend `/opt/homebrew/opt/openjdk@17/bin` to PATH.
 - **Signing key:** `~/Garmin/developer_key.der`. Never commit it, and store updates must use this same key.
 - **Repo:** this git repo uses the SHA-256 object format. It lives on GitHub at talldean/aqi-near-me and is public. Never commit secrets, personal contact details or local paths. No license yet: all rights reserved.
-- **Simulator key:** `scripts/sim.sh [device]` builds a simulator-only app with the AirNow key from `local/apikey.txt` (gitignored). Never print, read out or commit that key, and never use `scripts/sim.jungle` for a store build.

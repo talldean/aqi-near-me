@@ -12,6 +12,5 @@ bin/
 .DS_Store
 .vscode/
 
-# Private, simulator only: your AirNow key (local/apikey.txt) and the files
-# scripts/sim.sh generates from it. Never commit.
+# Private local files (drafts, personal builds). Never commit.
 local/

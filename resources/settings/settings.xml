@@ -1,7 +1,4 @@
 <settings>
-    <setting propertyKey="@Properties.apiKey" title="@Strings.ApiKeyTitle" prompt="@Strings.ApiKeyPrompt">
-        <settingConfig type="alphaNumeric" />
-    </setting>
     <setting propertyKey="@Properties.useFallback" title="@Strings.FallbackTitle">
         <settingConfig type="boolean" />
     </setting>

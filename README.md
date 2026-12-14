@@ -5,16 +5,13 @@ Shows the current US AQI near you, using the worst pollutant from AirNow. It fal
 Targets: Forerunner 265 / 265S (`fr265`, `fr265s`). `minApiLevel` is 3.2 (Weather module). Optional APIs are guarded with `has`.
 
 ## Data
-- **AirNow**: `https://www.airnowapi.org/aq/observation/current/ziplatlong/?format=application/json&latitude=..&longitude=..&API_KEY=..`
-  - This is the 2026 service. The old `/aq/observation/latLong/current/` was retired on 2026-09-30.
-  - The new response is a flat camelCase array: `dateObserved` ("YYYY-MM-DD"), `hourObserved` ("HH:00"), `localTimeZone` (follows DST, for example "PDT"), `reportingAreaName` (may be null), `siteName`, `parameterName` ("PM2.5" / "OZONE" / "PM10"), `nowcastAQI` (may be null or -1), and `aqiCategoryName`.
-  - There is no category number, so the category is computed from the AQI.
-  - `distance` is ignored. The server uses 50 miles.
-  - "No monitors in range" comes back as HTTP 200 with `{"WebServiceError":[...]}`.
+- **AirNow**, through this project's own server ([server/](server/README.md), a Cloudflare Worker). No API key is needed.
+  - Every 30 minutes the server downloads AirNow's public file `https://files.airnowtech.org/airnow/today/reportingarea.dat` and keeps each US reporting area's current reading: the pollutant with the highest AQI, its AQI exactly as received, the observation time and the reporting agency.
+  - The watch asks for its grid cell only (`GET /v1/cell?y=&x=`, 0.2° × 0.25°, about 14 miles a side) and gets back the few areas it could be nearest to: `{"t": file time, "a": [[name, lat, lon, aqi, pollutant, observed epoch, agency], ...]}`. It picks the nearest one within 80 km itself, so its location never leaves the watch.
+  - No area within 80 km gives "no monitors".
 - **Open-Meteo** (optional, no key): `https://air-quality-api.open-meteo.com/v1/air-quality?current=us_aqi,pm2_5&timezone=GMT`
 
 ## Settings (in the Connect IQ / Garmin Connect phone app)
-- **AirNow API key**: get a free key at https://docs.airnowapi.org/. It is never hardcoded.
 - **Use Open-Meteo estimate**: fallback when AirNow can't be used, on by default.
 - **AQI Alert**: full-screen alert when the air turns Unhealthy (red) or worse, on by default.
 
@@ -58,26 +55,16 @@ The signing key is `~/Garmin/developer_key.der`. **Back it up.** Store updates m
 "$SDK/bin/connectiq" &          # start the simulator
 "$SDK/bin/monkeydo" bin/AqiWidget.prg fr265 -a "bin/AqiWidget-settings.json:GARMIN/Settings/AQIWIDGET-settings.json"
 ```
-Or, with your AirNow key built in (so it survives reloads):
-```bash
-scripts/sim.sh            # or: scripts/sim.sh fr265s
-```
-Paste your key into `local/apikey.txt` first. Git ignores `local/`, and the key goes only into `local/gen/` and `bin/AqiWidget-sim-<device>.prg`, which are ignored too. Store builds use `monkey.jungle` and never contain the key.
-
 The `-a` part sends the settings definition. Without it, **File → Edit Persistent Storage → Edit Application.Properties** says "No settings file found".
 - **Settings → Set Position** and **Settings → Set Weather** give fake location and weather. Use US points only (AirNow covers the US), for example 40.5, -80.0 near Pittsburgh.
 - **Simulation → Background Events → Temporal Event** runs a fetch. The first one after loading the app sometimes doesn't come back; fire it again.
 - **Settings → Connection Type → BLE → Not Connected** tests the "no phone" state.
 - **AQI Alert:** **Settings → Sleep Mode** and **Settings → Do Not Disturb** test the sleep hold. The alert's title shows first; click the watch's START button to open it and BACK to dismiss it (Escape doesn't). To test, temporarily force a red value in `AqiService.mc` and shorten `Alert.DAY` to 60 seconds, then revert both. The properties editor wouldn't open during testing, so test "setting off" by building with the property default set to `false`.
-- **File → Edit Persistent Storage → Edit Application.Properties** sets the API key. A value saved there overrides the one `scripts/sim.sh` builds in.
+- **Testing against a local server** (`npm run dev` in `server/`): point `Server.URL` in `AqiService.mc` at `http://localhost:8787/v1/cell` temporarily, and turn off **Settings → Use Device HTTPS Requirements**, or every request fails with -1001. Turn it back on, and revert the URL, afterwards.
 
 ## Side-load to the watch
 1. Build for your exact model (`-d fr265` or `-d fr265s`).
 2. Connect the watch with USB. On a Mac you need **Android File Transfer** or **OpenMTP**, because the watch uses MTP.
 3. Copy `bin/AqiWidget.prg` to `GARMIN/APPS/` on the watch, then unplug.
-4. Side-loaded apps get **no settings page** in the phone app. For your own watch, build with your key from `local/apikey.txt` built in (gitignored output; never share or publish this file):
-   ```bash
-   SIM_BUILD_ONLY=1 scripts/sim.sh fr265 && "$SDK/bin/monkeyc" -r -d fr265 -f scripts/sim.jungle -o local/watch/AQINearMe.prg -y ~/Garmin/developer_key.der
-   ```
-   Then copy `local/watch/AQINearMe.prg` to `GARMIN/APPS/`. Without a key the app uses the Open-Meteo estimate.
+4. Side-loaded apps get **no settings page** in the phone app, so they use the defaults (estimate fallback and AQI Alert both on).
 5. After installing, open the glance. It says "Waiting for first update" until the first fetch comes back: about 3 to 4 minutes on a real FR265 (2026-12-14), with the phone nearby. If an app crashes on the watch, the crash is logged in `GARMIN/APPS/LOGS/CIQ_LOG.YML`.

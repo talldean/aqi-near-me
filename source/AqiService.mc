@@ -2,6 +2,7 @@ import Toybox.Application;
 import Toybox.Background;
 import Toybox.Communications;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.PersistedContent;
 import Toybox.System;
 import Toybox.Time;
@@ -12,10 +13,22 @@ import Toybox.Time;
 //
 // Exit payload:
 //   "t" => fetch time (epoch s)
-//   "e" => null on success, else a reason: "nophone" "noloc" "nokey" "http" "nodata" "parse"
+//   "e" => null on success, else a reason: "nophone" "noloc" "http" "nodata"
 //   "c" => HTTP / Communications response code (Number) or null
 //   "w" => AirNow's failure reason when the Open-Meteo fallback was used instead
 //   "d" => observation dict (see Store) or null
+(:background)
+module Server {
+    // The AQI Near Me server (server/ in this repo): AirNow's current readings,
+    // by grid cell. No API key. See server/README.md.
+    const URL = "https://aqi-near-me.aqi-near-me-server.workers.dev/v1/cell";
+    // Grid cell, about 14 miles a side. Must match server/src/airnow.js.
+    const CELL_LAT = 0.2;
+    const CELL_LON = 0.25;
+    // Areas farther than this aren't "near" (the server uses the same limit).
+    const LIMIT_KM = 80.0;
+}
+
 (:background)
 class AqiServiceDelegate extends System.ServiceDelegate {
 
@@ -47,87 +60,60 @@ class AqiServiceDelegate extends System.ServiceDelegate {
             return;
         }
 
-        var key = Application.Properties.getValue("apiKey");
-        if (key == null || !(key instanceof String) || key.length() == 0) {
-            primaryFailed("nokey", null);
-            return;
-        }
-
+        // Only the grid cell leaves the watch; the nearest area is picked here.
         Communications.makeWebRequest(
-            "https://www.airnowapi.org/aq/observation/current/ziplatlong/",
+            Server.URL,
             {
-                "format" => "application/json",
-                "latitude" => _lat.format("%.4f"),
-                "longitude" => _lon.format("%.4f"),
-                "API_KEY" => key
+                "y" => Math.floor(_lat / Server.CELL_LAT).toNumber(),
+                "x" => Math.floor(_lon / Server.CELL_LON).toNumber()
             },
             {
                 :method => Communications.HTTP_REQUEST_METHOD_GET,
                 :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
             },
-            method(:onAirNow)
+            method(:onCell)
         );
     }
 
-    // AirNow returns a top-level array, one row per pollutant (each from its
-    // own nearest monitor). "No monitors in range" comes back as HTTP 200 with
-    // a {"WebServiceError": [...]} object instead.
-    function onAirNow(code as Number, data as Dictionary or String or ByteArray or PersistedContent.Iterator or Null) as Void {
-        // Declared per the SDK signature, but AirNow's top-level JSON array arrives as an Array.
-        var rows = data as Object or Null;
-        data = null;
+    // {"t": file time, "a": [[name, lat, lon, aqi, pollutant, observed epoch, agency], ...]}
+    // The AQI is AirNow's value for the reporting area, passed on unchanged.
+    function onCell(code as Number, data as Dictionary or String or ByteArray or PersistedContent.Iterator or Null) as Void {
         if (code != 200) {
             primaryFailed(code == -104 || code == -2 ? "nophone" : "http", code);
             return;
         }
+        var rows = data instanceof Dictionary ? data["a"] : null;
+        data = null;
         if (!(rows instanceof Array)) {
-            primaryFailed("nodata", code);
+            primaryFailed("http", code);
             return;
         }
-
         var best = null;
-        var bestAqi = -1;
-        var area = null;
+        var bestKm = Server.LIMIT_KM;
         for (var i = 0; i < rows.size(); i++) {
-            var row = rows[i];
-            if (!(row instanceof Dictionary)) {
+            var r = rows[i];
+            if (!(r instanceof Array) || r.size() < 7 || !(r[3] instanceof Number) || !(r[5] instanceof Number)
+                    || r[1] == null || r[2] == null) {
                 continue;
             }
-            var aqi = row["nowcastAQI"];
-            if (aqi instanceof Float || aqi instanceof Double) {
-                aqi = aqi.toNumber();
-            }
-            if (area == null && row["reportingAreaName"] instanceof String) {
-                area = row["reportingAreaName"];
-            }
-            if (aqi instanceof Number && aqi > bestAqi) {
-                bestAqi = aqi;
-                best = row;
+            var k = Loc.km(_lat, _lon, r[1].toFloat(), r[2].toFloat());
+            if (k < bestKm) {
+                bestKm = k;
+                best = r;
             }
         }
-        rows = null; // free the parsed response before building the result
-
+        rows = null;
         if (best == null) {
             primaryFailed("nodata", code);
             return;
         }
-        if (best["reportingAreaName"] instanceof String) {
-            area = best["reportingAreaName"];
-        } else if (area == null && best["siteName"] instanceof String) {
-            area = best["siteName"];
-        }
-        var obs = Aqi.airNowObsTime(best["dateObserved"], best["hourObserved"], best["localTimeZone"]);
-        if (obs == null) {
-            primaryFailed("parse", code);
-            return;
-        }
         finish(null, code, {
-            "aqi" => bestAqi,
-            "p" => Aqi.pollutantLabel(best["parameterName"]),
-            "a" => area,
-            "o" => obs,
+            "aqi" => best[3],
+            "p" => Aqi.pollutantLabel(best[4]),
+            "a" => best[0] instanceof String ? best[0] : null,
+            "o" => best[5],
             "s" => "an",
-            "g" => best["reportingAgency"] instanceof String ? best["reportingAgency"] : null
+            "g" => best[6] instanceof String ? best[6] : null
         });
     }
 

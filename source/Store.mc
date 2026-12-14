@@ -75,11 +75,9 @@ module Store {
         var aqi = d["aqi"] as Number;
 
         var why = null;
-        var hopeless = false; // retrying won't fix it (no key / bad key)
         // A failure counts if it is at least as recent as the good data.
         if (r instanceof Dictionary && r["e"] != null && (r["t"] as Number) >= (d["f"] as Number)) {
             why = reasonText(r["e"], r["c"]);
-            hopeless = "nokey".equals(r["e"]) || ("http".equals(r["e"]) && r["c"] == 401);
         }
         if (why == null && movedFrom(d)) {
             why = "moved";
@@ -91,7 +89,7 @@ module Store {
             why = "old data";
         }
 
-        var updating = why != null && !hopeless && Sched.pending(r)
+        var updating = why != null && Sched.pending(r)
                 && now - (Application.Storage.getValue("pq") as Number) < PENDING_MAX
                 && System.getDeviceSettings().phoneConnected;
         var stale = why != null && !updating;
@@ -166,27 +164,18 @@ module Store {
     }
 
     function setupHint() as String {
-        var key = Application.Properties.getValue("apiKey");
-        var noKey = key == null || !(key instanceof String) || key.length() == 0;
-        var fb = Application.Properties.getValue("useFallback") == true;
         var r = Application.Storage.getValue("r");
-        if (noKey && !fb) {
-            return "Add AirNow API key\nin app settings";
-        }
         if (r instanceof Dictionary && r["e"] != null) {
             return "No data yet:\n" + reasonText(r["e"], r["c"]);
         }
-        return noKey ? "Waiting for data\n(no key: estimate only)" : "Waiting for\nfirst update";
+        return "Waiting for\nfirst update";
     }
 
     function reasonText(e, c) as String {
         if ("nophone".equals(e)) { return "no phone"; }
         if ("noloc".equals(e)) { return "no location"; }
-        if ("nokey".equals(e)) { return "no API key"; }
         if ("nodata".equals(e)) { return "no monitors"; }
-        if ("parse".equals(e)) { return "bad data"; }
         if ("http".equals(e)) {
-            if (c == 401) { return "bad API key"; }
             if (c == 429) { return "rate limited"; }
             if (c == -300) { return "timeout"; }
             return "HTTP " + c;

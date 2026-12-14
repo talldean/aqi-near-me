@@ -1,0 +1,57 @@
+// AQI Near Me server (Cloudflare Worker).
+//
+// Every 30 minutes, just after AirNow updates it, the scheduled job downloads
+// AirNow's public reportingarea.dat file and keeps each US reporting area's
+// current reading in KV. A watch asks for its grid cell (GET /v1/cell?y=&x=)
+// and gets the few areas it might be nearest to; it picks the nearest itself,
+// so its location never leaves the watch. No API key is needed anywhere.
+//
+// Data: U.S. EPA AirNow and the agencies that report to it. Preliminary data;
+// values are passed on as received. See ../airnow-data-use-guidelines.md.
+
+import { FILE_URL, parse, cell } from "./airnow.js";
+
+const UA = "aqi-near-me/1 (Garmin Connect IQ app; https://github.com/talldean/aqi-near-me)";
+let mem = null; // { at, data }: this instance's copy of KV, kept a few minutes
+
+async function areas(env) {
+  if (mem && Date.now() - mem.at < 5 * 60 * 1000) return mem.data;
+  const data = await env.AQ.get("areas", "json");
+  if (data) mem = { at: Date.now(), data };
+  return data;
+}
+
+function json(body, status, maxAge) {
+  return new Response(JSON.stringify(body), { status, headers: {
+    "content-type": "application/json",
+    "cache-control": maxAge ? `public, max-age=${maxAge}` : "no-store" } });
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname === "/") {
+      return new Response("AQI Near Me server. Air quality data: U.S. EPA AirNow (https://www.airnow.gov) " +
+        "and the agencies that report to it. AirNow data are preliminary.\n", { headers: { "content-type": "text/plain" } });
+    }
+    if (url.pathname !== "/v1/cell" || req.method !== "GET") return json({ e: "notfound" }, 404);
+    const y = Number(url.searchParams.get("y")), x = Number(url.searchParams.get("x"));
+    if (!Number.isInteger(y) || !Number.isInteger(x) || Math.abs(y) > 450 || Math.abs(x) > 720) {
+      return json({ e: "badcell" }, 400);
+    }
+    const data = await areas(env);
+    if (!data) return json({ e: "nodata" }, 503);
+    return json({ t: data.t, a: cell(data.a, y, x) }, 200, 300);
+  },
+
+  async scheduled(event, env, ctx) {
+    const res = await fetch(FILE_URL, { headers: { "user-agent": UA } });
+    if (!res.ok) throw new Error("AirNow file: HTTP " + res.status);
+    const a = parse(await res.text());
+    // A short or broken file must not replace good data.
+    if (a.length < 100) throw new Error("AirNow file: only " + a.length + " areas");
+    const t = Math.floor(Date.parse(res.headers.get("last-modified") || "") / 1000) || Math.floor(Date.now() / 1000);
+    await env.AQ.put("areas", JSON.stringify({ t, a }));
+    mem = null;
+  },
+};

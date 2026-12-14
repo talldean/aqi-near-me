@@ -44,7 +44,7 @@ class AqiGlanceView extends WatchUi.GlanceView {
         dc.drawText(x, y, fBig, num, Graphics.TEXT_JUSTIFY_LEFT);
         var nw = dc.getTextWidthInPixels(num + " ", fBig);
         dc.setColor(stale ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + nw, y, fBig, fit(dc, s[:catShort] as String, fBig, maxX - x - nw), Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(x + nw, y, fBig, Store.fit(dc, s[:catShort] as String, fBig, maxX - x - nw), Graphics.TEXT_JUSTIFY_LEFT);
         y += hBig;
 
         // line 2: "PM2.5 · Seattle" / "PM2.5 · model estimate" — or, when the data
@@ -60,14 +60,15 @@ class AqiGlanceView extends WatchUi.GlanceView {
                 }
                 var area = s[:area];
                 dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(x, y, fSm, fit(dc, area != null ? p + " · " + area : p, fSm, maxX - x),
+                dc.drawText(x, y, fSm, Store.fit(dc, area != null ? p + " · " + area : p, fSm, maxX - x),
                             Graphics.TEXT_JUSTIFY_LEFT);
             }
             y += hSm;
         }
 
-        // last line: "obs 40m ago" (with a short badge if there was no room above)
-        var age = s[:age] as String;
+        // last line: "obs 40m ago · prelim." (with a short badge if there was no room above)
+        // AirNow observations must be marked preliminary (data use guidelines).
+        var age = (s[:age] as String) + ((s[:prelim] as Boolean) ? " · prelim." : "");
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, fSm, age, Graphics.TEXT_JUSTIFY_LEFT);
         if (stale && !three) {
@@ -79,27 +80,11 @@ class AqiGlanceView extends WatchUi.GlanceView {
     // Amber pill with black text, trimmed to maxW.
     hidden function badge(dc as Graphics.Dc, bx as Number, y as Number, f as Graphics.FontType,
                           hf as Number, txt as String, maxW as Number) as Void {
-        txt = fit(dc, txt, f, maxW - 8);
+        txt = Store.fit(dc, txt, f, maxW - 8);
         var bw = dc.getTextWidthInPixels(txt, f) + 8;
         dc.setColor(0xFFAA00, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(bx, y + 1, bw, hf - 2, 4);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.drawText(bx + 4, y, f, txt, Graphics.TEXT_JUSTIFY_LEFT);
-    }
-
-    // Trim text with "..." until it fits in maxW pixels.
-    hidden function fit(dc as Graphics.Dc, t as String, f as Graphics.FontType, maxW as Number) as String {
-        if (dc.getTextWidthInPixels(t, f) <= maxW) {
-            return t;
-        }
-        var n = t.length();
-        while (n > 1) {
-            n--;
-            var c = t.substring(0, n) + "...";
-            if (dc.getTextWidthInPixels(c, f) <= maxW) {
-                return c;
-            }
-        }
-        return t.substring(0, 1);
     }
 }

@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.WatchUi;
 
 // Full-screen view, opened from the glance.
@@ -51,28 +52,40 @@ class AqiWidgetView extends WatchUi.View {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, h * 60 / 100, Graphics.FONT_SMALL, s[:cat] as String, ctr);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 70 / 100, Graphics.FONT_XTINY, "US AQI · " + s[:p], ctr);
+        dc.drawText(cx, h * 69 / 100, Graphics.FONT_XTINY, "US AQI · " + s[:p], ctr);
 
-        // "obs 40m ago"
+        // "obs 40m ago · preliminary" — AirNow data must be marked preliminary
+        var f = Graphics.FONT_XTINY;
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 78 / 100, Graphics.FONT_XTINY, s[:age] as String, ctr);
+        dc.drawText(cx, h * 77 / 100, f,
+                    (s[:age] as String) + ((s[:prelim] as Boolean) ? " · preliminary" : ""), ctr);
+
+        // source credit: "AirNow · <reporting agency>" (or "Open-Meteo model"),
+        // trimmed to the width of the round screen at that height
+        var cy = h * 84 / 100;
+        dc.drawText(cx, cy, f, Store.fit(dc, s[:credit] as String, f, chord(w, h, cy) - 16), ctr);
 
         // stale badge with reason
         if (stale) {
-            var txt = "STALE: " + s[:why];
-            var f = Graphics.FONT_XTINY;
+            var by = h * 91 / 100;
+            var txt = Store.fit(dc, "STALE: " + s[:why], f, chord(w, h, by) - 24);
             var bw = dc.getTextWidthInPixels(txt, f) + 16;
             var bh = dc.getFontHeight(f);
-            var by = h * 87 / 100;
             dc.setColor(0xFFAA00, Graphics.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(cx - bw / 2, by - bh / 2, bw, bh, bh / 2);
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, by, f, txt, ctr);
         }
     }
+
+    // Width of a round screen at height y.
+    hidden function chord(w as Number, h as Number, y as Number) as Number {
+        var r = w / 2;
+        var dy = y - h / 2;
+        return (2 * Math.sqrt(r * r - dy * dy)).toNumber();
+    }
 }
 
-// Select / tap: ask for a refresh as soon as the 5-minute rule allows.
 class AqiWidgetDelegate extends WatchUi.BehaviorDelegate {
     function initialize() {
         BehaviorDelegate.initialize();

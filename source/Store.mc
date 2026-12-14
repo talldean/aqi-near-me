@@ -1,4 +1,5 @@
 import Toybox.Application;
+import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Time;
 
@@ -6,7 +7,7 @@ import Toybox.Time;
 //
 // Storage keys:
 //   "d"   last good observation: {"aqi","p" pollutant,"a" area|null,"o" obs epoch,
-//         "s" "an"|"om", "f" fetch epoch}
+//         "s" "an"|"om", "g" reporting agency|null, "f" fetch epoch}
 //   "r"   last fetch attempt:    {"t" epoch, "e" reason|null, "c" code|null, "w" warn|null}
 //   "loc" [lat, lon, epoch]
 (:glance)
@@ -30,6 +31,7 @@ module Store {
     // (caller shows setupHint()); otherwise a dictionary:
     //   :aqi :color :cat :catShort :p :area :age ("obs 40m ago")
     //   :stale (Boolean) :why (reason text or null) :model (Boolean)
+    //   :credit (source credit text) :prelim (Boolean: show "preliminary")
     function state() as Dictionary or Null {
         var d = Application.Storage.getValue("d");
         if (!(d instanceof Dictionary)) {
@@ -60,7 +62,10 @@ module Store {
             :age => "obs " + ago(obsAge),
             :stale => stale,
             :why => why,
-            :model => model
+            :model => model,
+            // AirNow data must be credited and marked preliminary (data use guidelines)
+            :credit => model ? "Open-Meteo model" : (d["g"] instanceof String ? "AirNow · " + d["g"] : "EPA AirNow"),
+            :prelim => !model
         };
     }
 
@@ -101,14 +106,16 @@ module Store {
         return (s / 86400) + "d ago";
     }
 
-    // EPA AQI breakpoints and official colors
+    // EPA AQI breakpoints and official colors (required by AirNow data use guidelines)
     function color(a as Number) as Number {
         if (a <= 50) { return 0x00E400; }
         if (a <= 100) { return 0xFFFF00; }
         if (a <= 150) { return 0xFF7E00; }
         if (a <= 200) { return 0xFF0000; }
-        if (a <= 300) { return 0xA35DB5; } // official 8F3F97, lifted for black AMOLED
-        return 0xB3002D;                   // official 7E0023, lifted likewise
+        if (a <= 300) { return 0x8F3F97; }
+        return 0x7E0023;
+        // Official EPA RGB values (AQI Technical Assistance Document). AirNow's
+        // data use guidelines require them, so don't brighten these for AMOLED.
     }
 
     function category(a as Number) as String {
@@ -127,5 +134,21 @@ module Store {
         if (a <= 200) { return "Unhealthy"; }
         if (a <= 300) { return "V.Unhealthy"; }
         return "Hazardous";
+    }
+
+    // Trim text with "..." until it fits in maxW pixels.
+    function fit(dc as Graphics.Dc, t as String, f as Graphics.FontType, maxW as Number) as String {
+        if (dc.getTextWidthInPixels(t, f) <= maxW) {
+            return t;
+        }
+        var n = t.length();
+        while (n > 1) {
+            n--;
+            var c = t.substring(0, n) + "...";
+            if (dc.getTextWidthInPixels(c, f) <= maxW) {
+                return c;
+            }
+        }
+        return t.substring(0, 1);
     }
 }

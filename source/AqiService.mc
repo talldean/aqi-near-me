@@ -124,7 +124,8 @@ class AqiServiceDelegate extends System.ServiceDelegate {
             "p" => Aqi.pollutantLabel(best["parameterName"]),
             "a" => area,
             "o" => obs,
-            "s" => "an"
+            "s" => "an",
+            "g" => best["reportingAgency"] instanceof String ? best["reportingAgency"] : null
         });
     }
 

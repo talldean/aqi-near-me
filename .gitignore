@@ -14,3 +14,6 @@ bin/
 
 # Private local files (drafts, personal builds). Never commit.
 local/
+
+# Claude Code pointer to the private notes repo (../aqi-near-me-notes); local only.
+CLAUDE.md

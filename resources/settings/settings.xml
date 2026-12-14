@@ -2,7 +2,11 @@
     <setting propertyKey="@Properties.useFallback" title="@Strings.FallbackTitle">
         <settingConfig type="boolean" />
     </setting>
-    <setting propertyKey="@Properties.aqiAlert" title="@Strings.AlertTitle">
-        <settingConfig type="boolean" />
+    <setting propertyKey="@Properties.alertLevel" title="@Strings.AlertTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.AlertOff</listEntry>
+            <listEntry value="1">@Strings.AlertRed</listEntry>
+            <listEntry value="2">@Strings.AlertOrange</listEntry>
+        </settingConfig>
     </setting>
 </settings>

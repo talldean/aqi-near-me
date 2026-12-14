@@ -34,7 +34,7 @@ def png(rows,path):
     raw=b''.join(b'\x00'+bytes(r) for r in rows)
     ch=lambda t,c: struct.pack('>I',len(c))+t+c+struct.pack('>I',zlib.crc32(t+c)&0xffffffff)
     open(path,'wb').write(b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',W,H,8,6,0,0,0))+ch(b'IDAT',zlib.compress(raw,9))+ch(b'IEND',b''))
-for name,hexc in [('alert_unhealthy','FF0000'),('alert_very_unhealthy','8F3F97'),('alert_hazardous','7E0023')]:
+for name,hexc in [('alert_sensitive','FF7E00'),('alert_unhealthy','FF0000'),('alert_very_unhealthy','8F3F97'),('alert_hazardous','7E0023')]:
     col=bytes.fromhex(hexc); out=[bytearray(r) for r in rows]
     # notification icons lose transparency (drawn white), and the alert
     # screen is black, so make see-through pixels opaque black

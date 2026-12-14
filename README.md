@@ -36,7 +36,7 @@ When a reading can't be refreshed, you'll see why:
 ## Settings
 In the Connect IQ app (or Garmin Connect) on your phone:
 - **Use Open-Meteo estimate** (on by default): when AirNow can't be used, show an Open-Meteo estimate instead.
-- **AQI Alert** (on by default): a full-screen alert when the air turns Unhealthy (151) or worse. One alert per bad-air episode, and never while you sleep: it waits for your Garmin sleep schedule, Sleep Mode and Do Not Disturb.
+- **AQI Alert**: a full-screen alert when the air turns bad. Choose **Off**, **Unhealthy (red) or worse** (151+, the default), or **Sensitive Groups (orange) or worse** (101+), for people with asthma, heart or lung conditions, children and older adults. One alert per bad-air episode (with the orange choice, orange air that then turns red alerts again), and never while you sleep: it waits for your Garmin sleep schedule, Sleep Mode and Do Not Disturb.
 
 ## Privacy
 To get readings from AirNow, the app sends only a rough area, about ten miles across, to the app's server, and picks the nearest reporting area from there. If the Open-Meteo estimate is used, your location is sent to Open-Meteo to fetch it, but no other data is added to the request.  

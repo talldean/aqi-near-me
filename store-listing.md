@@ -16,7 +16,7 @@ HIGHLIGHTS
 - Free. The air where we live isn't great, and we'd rather more people see the data than make a few hundred bucks.
 - Easy on your battery. It never turns on GPS; it uses locations your watch already has, like your last activity or your phone's weather location.
 - Fresh data.  It updates around once an hour, or when you've travelled far enough to be near another reporting station.  It'll show the last update time, so you can trust it.  And if it's out of date, it'll show that clearly, and try to show why.
-- Alerts. It has optional notifications for bad air days, which also won't go off while you sleep.  You can turn it off in app settings.
+- Alerts. It has optional notifications for bad air days, which also won't go off while you sleep.  In app settings you can turn them off, or have them start earlier, at Unhealthy for Sensitive Groups.
 
 WHAT YOU SEE
 - This shows the AQI number in the six official US EPA categories:

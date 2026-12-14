@@ -9,16 +9,22 @@ import Toybox.UserProfile;
 
 // "AQI Alert": a full-screen notification (with the watch's usual vibration)
 // the first time a fetched reading is Unhealthy (red, 151+) or worse after a
-// day without one. Never while the wearer is asleep: the alert is held and
-// sent at the first fetch after waking, only if the air is still red or worse.
-// Estimates can trigger it too, and say so.
+// day without one. With the "alertLevel" setting at orange, also the first time a reading is
+// Unhealthy for Sensitive Groups (orange, 101+) after a day without one. The
+// two levels are separate episodes: orange air that then turns red alerts
+// again, and a red alert also covers orange. Never while the wearer is
+// asleep: the alert is held and sent at the first fetch after waking, only if
+// the air is still at that level. Estimates can trigger it too, and say so.
 //
 // Runs in the background service, which writes its own state:
 //   "rt"  epoch of the latest red-or-worse reading
 //   "ap"  true while an alert is owed (a new red episode not yet announced)
+//   "st"  epoch of the latest orange-or-worse reading
+//   "sp"  true while an orange alert is owed (only with alertLevel at orange)
 (:background)
 module Alert {
     const RED = 151;     // Unhealthy and worse
+    const ORANGE = 101;  // Unhealthy for Sensitive Groups and worse
     const DAY = 86400;
 
     function check(d as Dictionary) as Void {
@@ -34,16 +40,29 @@ module Alert {
             }
             Application.Storage.setValue("rt", now);
         }
-        // on by default: only an explicit "off" stops it (the value can read
-        // as null right after an install or settings update)
-        if (Application.Properties.getValue("aqiAlert") == false) {
-            if (Application.Storage.getValue("ap") == true) {
-                Application.Storage.setValue("ap", false);  // nothing owed while alerts are off
+        // "alertLevel": 0 off, 1 red or worse (the default), 2 orange or worse.
+        // Red unless it reads 0 or 2: the value can read as null right after an
+        // install or settings update.
+        var level = Application.Properties.getValue("alertLevel");
+        var sensitive = level == 2;
+        if (aqi >= ORANGE) {
+            var st = Application.Storage.getValue("st");
+            if (sensitive && (!(st instanceof Number) || now - st > DAY)) {
+                Application.Storage.setValue("sp", true);   // a new orange episode
             }
+            Application.Storage.setValue("st", now);
+        }
+        if (level == 0) {
+            clear("ap");  // nothing owed while alerts are off
+            clear("sp");
             return;
         }
-        if (aqi >= RED && Application.Storage.getValue("ap") == true
-                && !asleep() && (Toybox has :Notifications)) {
+        if (!sensitive) {
+            clear("sp");
+        }
+        var owed = (aqi >= RED && Application.Storage.getValue("ap") == true)
+                || (aqi >= ORANGE && Application.Storage.getValue("sp") == true);
+        if (owed && !asleep() && (Toybox has :Notifications)) {
             var place = name(d);
             var src = "om".equals(d["s"]) ? "Open-Meteo · estimate" : "AirNow · preliminary";
             // Watches show the title on the first screen and the body when opened;
@@ -53,11 +72,21 @@ module Alert {
             // can color, so its center shows the category's EPA color.
             Notifications.showNotification("AQI " + aqi + " " + cat, cat, {
                 :icon => aqi > 300 ? Rez.Drawables.AlertHazardous
-                       : (aqi > 200 ? Rez.Drawables.AlertVeryUnhealthy : Rez.Drawables.AlertUnhealthy),
+                       : (aqi > 200 ? Rez.Drawables.AlertVeryUnhealthy
+                       : (aqi > 150 ? Rez.Drawables.AlertUnhealthy : Rez.Drawables.AlertSensitive)),
                 :body => (place != null ? place + "\n" : "") + src,
                 :dismissPrevious => true
             });
-            Application.Storage.setValue("ap", false);
+            if (aqi >= RED) {
+                clear("ap");
+            }
+            clear("sp");  // any alert at orange or above covers the orange episode
+        }
+    }
+
+    function clear(key as String) as Void {
+        if (Application.Storage.getValue(key) == true) {
+            Application.Storage.setValue(key, false);
         }
     }
 
@@ -89,7 +118,8 @@ module Alert {
     }
 
     function category(aqi as Number) as String {
-        return aqi > 300 ? "Hazardous" : (aqi > 200 ? "Very Unhealthy" : "Unhealthy");
+        return aqi > 300 ? "Hazardous" : (aqi > 200 ? "Very Unhealthy"
+             : (aqi > 150 ? "Unhealthy" : "Unhealthy for Sensitive Groups"));
     }
 
     // The reading's place, or for an estimate the last AirNow area if it's near.

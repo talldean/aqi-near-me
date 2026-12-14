@@ -1,6 +1,7 @@
 <properties>
     <!-- When AirNow can't be used, fall back to Open-Meteo (no key), labeled "estimate". -->
     <property id="useFallback" type="boolean">true</property>
-    <!-- Full-screen "AQI Alert" when the air first turns Unhealthy (red) or worse in a day; never during sleep. -->
-    <property id="aqiAlert" type="boolean">true</property>
+    <!-- Full-screen "AQI Alert" when the air first turns this bad in a day; never during sleep.
+         0 off, 1 Unhealthy (red, 151+) or worse, 2 Unhealthy for Sensitive Groups (orange, 101+) or worse. -->
+    <property id="alertLevel" type="number">1</property>
 </properties>

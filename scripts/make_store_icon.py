@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-# Store icon for the Connect IQ store: the launcher icon's design at 500 x 500.
+# Store icons for the Connect IQ store: the launcher icon's design at
+# 500 x 500 (store icon) or 128 x 128 (optional on-device icon).
 # A ring of the six official EPA AQI colors (Good at the top, clockwise to
 # Hazardous) around a Good-green center, on a solid navy background (Garmin's
 # brand guidelines: sRGB, ~10 px padding, no black or transparent background,
 # no text, no Garmin branding).
 #
 #   python3 scripts/make_store_icon.py store/icon-500.png
+#   python3 scripts/make_store_icon.py store/icon-128.png 128
 #
 # Pure Python (no Pillow): 4x4 supersampling for smooth edges.
 import math, struct, sys, zlib
 
-SIZE = 500
+SIZE = int(sys.argv[2]) if len(sys.argv) > 2 else 500
 BG = (0x1C, 0x24, 0x33)                      # solid navy
 AQI = [(0x00, 0xE4, 0x00), (0xFF, 0xFF, 0x00), (0xFF, 0x7E, 0x00),
        (0xFF, 0x00, 0x00), (0x8F, 0x3F, 0x97), (0x7E, 0x00, 0x23)]
 C = SIZE / 2
-R_OUT, R_IN, R_DOT = 215, 150, 108          # ring and center dot radii (px)
+# ring and center dot radii, scaled from the 500 px design (215, 150, 108)
+R_OUT, R_IN, R_DOT = (SIZE * k / 500 for k in (215, 150, 108))
 GAP = math.radians(3.0)                      # gap between ring segments
 SS = 4                                       # supersamples per axis
 

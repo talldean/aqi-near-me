@@ -4,4 +4,7 @@
     <!-- Full-screen "AQI Alert" when the air first turns this bad in a day; never during sleep.
          0 off, 1 Unhealthy (red, 151+) or worse, 2 Unhealthy for Sensitive Groups (orange, 101+) or worse. -->
     <property id="alertLevel" type="number">1</property>
+    <!-- "Air is better" notice after an AQI Alert, once the air is below the alert level and
+         AirNow's forecast says it should stay there. Off by default (it vibrates, like the alert). -->
+    <property id="betterNotice" type="boolean">false</property>
 </properties>

@@ -5,4 +5,5 @@
     <string id="AlertOff">Off</string>
     <string id="AlertRed">Unhealthy (red) or worse</string>
     <string id="AlertOrange">Sensitive Groups (orange) or worse</string>
+    <string id="BetterTitle">Air is better notice, after an AQI Alert</string>
 </strings>

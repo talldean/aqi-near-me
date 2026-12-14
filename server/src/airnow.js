@@ -32,6 +32,24 @@ function usDaylight(y, m, d) {
   return t >= 200 + sun(2, 2) && t < 1000 + sun(10, 1);
 }
 
+// "12/14/26" -> 20261214, or null
+function ymd(date) {
+  const dm = /^(\d{1,2})\/(\d{1,2})\/(\d{2})$/.exec(date);
+  return dm ? (2000 + Number(dm[3])) * 10000 + Number(dm[1]) * 100 + Number(dm[2]) : null;
+}
+
+// AQI category, 1 Good to 6 Hazardous: from the number if there is one (as
+// EPA defines the bands), else from AirNow's category name.
+const CATS = ["Good", "Moderate", "Unhealthy for Sensitive Groups", "Unhealthy", "Very Unhealthy", "Hazardous"];
+function category(aqi, name) {
+  if (/^\d+$/.test(aqi)) {
+    const a = Number(aqi);
+    return a <= 50 ? 1 : a <= 100 ? 2 : a <= 150 ? 3 : a <= 200 ? 4 : a <= 300 ? 5 : 6;
+  }
+  const i = CATS.indexOf(name.trim());
+  return i < 0 ? null : i + 1;
+}
+
 // "12/14/26", "7:00", "HST" -> epoch seconds, or null
 function obsTime(date, time, tz) {
   const dm = /^(\d{1,2})\/(\d{1,2})\/(\d{2})$/.exec(date);
@@ -51,12 +69,28 @@ function obsTime(date, time, tz) {
 // Keeps the current observations (DataType "O") of US areas, one per area: the
 // pollutant with the highest AQI, as the watch did with the AirNow API. The AQI
 // is passed on exactly as received.
-// Returns [[name, lat, lon, aqi, pollutant, observedEpoch, agency], ...]
+// Also the area's forecasts (DataType "F"): for each day, the worst category
+// of any pollutant. A forecast is for a whole day, with no time of day.
+// Returns [[name, lat, lon, aqi, pollutant, observedEpoch, agency, forecast], ...]
+// where forecast is [[yyyymmdd, category 1-6], ...] for the day of the
+// observation and the day after, when AirNow has them (else fewer, or []).
+// The watch's v1.2.0 reads only the first 7 fields.
 export function parse(text) {
   const best = new Map();
+  const fc = new Map(); // "name|state" -> Map(yyyymmdd -> worst category)
   for (const line of text.split("\n")) {
     const f = line.split("|");
-    if (f.length < 17 || f[5] !== "O" || f[8].trim() === "") continue;
+    if (f.length < 17 || f[8].trim() === "") continue;
+    if (f[5] === "F") {
+      const d = ymd(f[1]), c = category(f[12], f[13]);
+      if (d === null || c === null) continue;
+      const k = f[7] + "|" + f[8];
+      let days = fc.get(k);
+      if (!days) fc.set(k, days = new Map());
+      if (!(days.get(d) >= c)) days.set(d, c);
+      continue;
+    }
+    if (f[5] !== "O") continue;
     if (!/^\d+$/.test(f[12])) continue;
     const lat = Number(f[9]), lon = Number(f[10]);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
@@ -66,9 +100,18 @@ export function parse(text) {
     const key = f[7] + "|" + f[8] + "|" + f[9] + "|" + f[10];
     const cur = best.get(key);
     if (cur && (cur[3] > aqi || (cur[3] === aqi && !(f[6] === "Y")))) continue;
-    best.set(key, [f[7], lat, lon, aqi, f[11], o, f[16].trim()]);
+    best.set(key, [f[7], lat, lon, aqi, f[11], o, f[16].trim(), ymd(f[1]), f[8]]);
   }
-  return [...best.values()];
+  return [...best.values()].map(r => {
+    const days = fc.get(r[0] + "|" + r[8]);
+    const out = [];
+    if (days && r[7] !== null) {
+      for (const d of [...days.keys()].sort()) {
+        if (d >= r[7] && out.length < 2) out.push([d, days.get(d)]);
+      }
+    }
+    return [r[0], r[1], r[2], r[3], r[4], r[5], r[6], out];
+  });
 }
 
 // The areas that could be the nearest one, within LIMIT_KM, from some point

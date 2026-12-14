@@ -121,7 +121,9 @@ class AqiServiceDelegate extends System.ServiceDelegate {
             "a" => best[0] instanceof String ? best[0] : null,
             "o" => best[5],
             "s" => "an",
-            "g" => best[6] instanceof String ? best[6] : null
+            "g" => best[6] instanceof String ? best[6] : null,
+            // AirNow forecast for this area: [[yyyymmdd, category 1-6], ...] (Alert.better)
+            "fc" => best.size() > 7 && best[7] instanceof Array ? best[7] : null
         });
     }
 

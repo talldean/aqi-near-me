@@ -21,11 +21,24 @@ import Toybox.UserProfile;
 //   "ap"  true while an alert is owed (a new red episode not yet announced)
 //   "st"  epoch of the latest orange-or-worse reading
 //   "sp"  true while an orange alert is owed (only with alertLevel at orange)
+//   "bo"  true while an "Air is better" notice is owed (an alert went out)
+//   "bt"  epoch of the first reading of the current run below the alert level, or 0
+//
+// "Air is better" (betterNotice, off by default): after an alert, a notice once
+// the reading is below the alert level and the air should stay that way:
+// AirNow's forecast for tomorrow, and before evening for today too, is below
+// the alert level. A forecast covers a whole day (usually its peak), so a good
+// morning reading on a day forecast bad doesn't count. With no forecast for
+// tomorrow (about a third of areas, and every estimate), it waits for 3 hours
+// of readings below the level instead. Held during sleep, like the alert. The
+// notice ends the episode, so the next bad reading alerts again right away.
 (:background)
 module Alert {
     const RED = 151;     // Unhealthy and worse
     const ORANGE = 101;  // Unhealthy for Sensitive Groups and worse
     const DAY = 86400;
+    const SETTLE = 10800;   // no forecast: 3 hours below the alert level
+    const EVENING = 18;     // from 6 p.m. local, today's forecast peak has passed
 
     function check(d as Dictionary) as Void {
         var aqi = d["aqi"];
@@ -55,6 +68,7 @@ module Alert {
         if (level == 0) {
             clear("ap");  // nothing owed while alerts are off
             clear("sp");
+            clear("bo");
             return;
         }
         if (!sensitive) {
@@ -81,7 +95,89 @@ module Alert {
                 clear("ap");
             }
             clear("sp");  // any alert at orange or above covers the orange episode
+            Application.Storage.setValue("bo", true);  // an "Air is better" notice may follow
+            Application.Storage.setValue("bt", 0);
+            return;
         }
+        better(d, aqi, sensitive ? ORANGE : RED, now);
+    }
+
+    // "Air is better": see the header.
+    function better(d as Dictionary, aqi as Number, thr as Number, now as Number) as Void {
+        if (Application.Storage.getValue("bo") != true) {
+            return;
+        }
+        if (aqi >= thr) {
+            Application.Storage.setValue("bt", 0);
+            return;
+        }
+        var bt = Application.Storage.getValue("bt");
+        if (!(bt instanceof Number) || bt == 0) {
+            bt = now;
+            Application.Storage.setValue("bt", now);
+        }
+        var ok = forecastOk(d["fc"], thr == ORANGE ? 3 : 4);
+        if (ok == null) {
+            ok = now - bt >= SETTLE;
+        }
+        if (!ok) {
+            return;
+        }
+        if (Application.Properties.getValue("betterNotice") != true) {
+            clear("bo");  // off: nothing owed, and the episode runs its usual day
+            return;
+        }
+        if (asleep() || !(Toybox has :Notifications)) {
+            return;  // held; sent at the first fetch after waking if still better
+        }
+        var place = name(d);
+        var src = "om".equals(d["s"]) ? "Open-Meteo · estimate" : "AirNow · preliminary";
+        var cat = aqi > 100 ? "Unhealthy for Sensitive Groups" : (aqi > 50 ? "Moderate" : "Good");
+        Notifications.showNotification("AQI " + aqi + " Air is better", cat, {
+            :icon => aqi > 100 ? Rez.Drawables.AlertSensitive
+                   : (aqi > 50 ? Rez.Drawables.AlertModerate : Rez.Drawables.AlertGood),
+            :body => cat + "\n" + (place != null ? place + "\n" : "") + src,
+            :dismissPrevious => true
+        });
+        clear("bo");
+        // the episode is over: the next bad reading alerts again right away
+        Application.Storage.setValue("rt", 0);
+        Application.Storage.setValue("st", 0);
+    }
+
+    // Does AirNow's forecast say the air stays below the alert category?
+    // true / false, or null when there's no forecast for tomorrow to go by.
+    function forecastOk(fc, cat as Number) as Boolean or Null {
+        if (!(fc instanceof Array)) {
+            return null;
+        }
+        var today = ymd(Time.now());
+        var tomorrow = ymd(Time.now().add(new Time.Duration(86400)));
+        var tc = null;
+        var mc = null;
+        for (var i = 0; i < fc.size(); i++) {
+            var e = fc[i];
+            if (e instanceof Array && e.size() >= 2 && e[0] instanceof Number && e[1] instanceof Number) {
+                if (e[0] == today) {
+                    tc = e[1];
+                } else if (e[0] == tomorrow) {
+                    mc = e[1];
+                }
+            }
+        }
+        var hour = Gregorian.info(Time.now(), Time.FORMAT_SHORT).hour as Number;
+        if (hour < EVENING && tc != null && tc >= cat) {
+            return false;  // today's peak is still to come
+        }
+        if (mc == null) {
+            return null;
+        }
+        return mc < cat;
+    }
+
+    function ymd(m as Time.Moment) as Number {
+        var i = Gregorian.info(m, Time.FORMAT_SHORT);
+        return (i.year as Number) * 10000 + (i.month as Number) * 100 + (i.day as Number);
     }
 
     function clear(key as String) as Void {

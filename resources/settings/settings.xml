@@ -9,4 +9,7 @@
             <listEntry value="2">@Strings.AlertOrange</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.betterNotice" title="@Strings.BetterTitle">
+        <settingConfig type="boolean" />
+    </setting>
 </settings>

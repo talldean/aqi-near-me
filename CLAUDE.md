@@ -5,7 +5,7 @@ Garmin Connect IQ widget (with glance) for the Forerunner 265 / 265S that shows 
 ## Data use rules (AirNow)
 
 Any change to how AirNow data is fetched, shown, labeled or published must follow the
-**[AirNow Data Use Guidelines](airnow-data-use-guidelines.md)**. For this widget that means:
+**[AirNow Data Exchange Guidelines](airnow-data-use-guidelines.md)** (August 2025; formerly "Data Use Guidelines"). For this widget that means:
 
 - **Show values as received.** Display `nowcastAQI` unchanged. Never smooth, round, average or otherwise alter AirNow values.
 - **Use the official AQI colors.** Use the EPA RGB values from the AQI Technical Assistance Document:
@@ -19,7 +19,7 @@ Any change to how AirNow data is fetched, shown, labeled or published must follo
 - **Credit the source.** Credit the reporting agency (the response's `reportingAgency` field) and the EPA AirNow program in the app and the store listing.
 - **Alerts use the same values and labels.** The AQI Alert shows the fetched number unchanged and says `AirNow · preliminary` or `Open-Meteo · estimate`.
 - **Keep data current.** Don't extend refresh intervals in ways that leave users seeing stale data without warning. The STALE badge exists for this.
-- **Before store release,** notify the relevant agencies and the EPA AirNow program that the product relies on their data, and keep the developer's contact details current with AirNow.
+- **Before store release,** notify the relevant agencies and the EPA AirNow program that the product relies on their data, and keep the developer's contact details current with AirNow. For AirNow, that means emailing the signed agreement form at the end of the guidelines to dmc@airnowtech.org (cc white.johne@epa.gov). The guidelines don't say how to notify the individual agencies; this app is nationwide, so ask the DMC how they want that done. The developer sends these emails, not Claude.
 - **Keep Open-Meteo separate.** Open-Meteo data is not AirNow data. It must stay labeled "estimate" (the user chose this over "model estimate", which reads as jargon) and must never be presented as AirNow.
 
 ## Project facts
@@ -27,5 +27,5 @@ Any change to how AirNow data is fetched, shown, labeled or published must follo
 - **AirNow endpoint:** `https://www.airnowapi.org/aq/observation/current/ziplatlong/` (2026 service). The old `/aq/observation/latLong/current/` was retired 2026-09-30.
 - **Build:** Connect IQ SDK 9.3.1. Java comes from Homebrew `openjdk@17`, so prepend `/opt/homebrew/opt/openjdk@17/bin` to PATH.
 - **Signing key:** `~/Garmin/developer_key.der`. Never commit it, and store updates must use this same key.
-- **Repo:** this git repo uses the SHA-256 object format. It lives on GitHub at talldean/aqi-near-me (private).
+- **Repo:** this git repo uses the SHA-256 object format. It lives on GitHub at talldean/aqi-near-me and is public. Never commit secrets, personal contact details or local paths. No license yet: all rights reserved.
 - **Simulator key:** `scripts/sim.sh [device]` builds a simulator-only app with the AirNow key from `local/apikey.txt` (gitignored). Never print, read out or commit that key, and never use `scripts/sim.jungle` for a store build.

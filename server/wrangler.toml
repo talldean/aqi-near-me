@@ -4,9 +4,10 @@ main = "src/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 
-# Just after AirNow updates reportingarea.dat (:25 and :55).
+# Every 15 minutes, including just after AirNow's usual updates (:25 and
+# :55), so a late file is picked up within 15 minutes.
 [triggers]
-crons = ["28,58 * * * *"]
+crons = ["13,28,43,58 * * * *"]
 
 [[kv_namespaces]]
 binding = "AQ"

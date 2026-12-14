@@ -2,7 +2,7 @@
 
 A Cloudflare Worker that passes AirNow's current readings to the watch, so nobody needs an AirNow API key.
 
-- **Every 30 minutes** (at :28 and :58, just after AirNow updates the file) it downloads AirNow's public [`reportingarea.dat`](https://files.airnowtech.org/airnow/today/reportingarea.dat) and keeps each US reporting area's current reading in KV: the pollutant with the highest AQI, the AQI exactly as received, the observation time and the reporting agency.
+- **Every 15 minutes** (at :13, :28, :43 and :58; AirNow usually updates the file at :25 and :55, so a late update is picked up within 15 minutes) it downloads AirNow's public [`reportingarea.dat`](https://files.airnowtech.org/airnow/today/reportingarea.dat) and keeps each US reporting area's current reading in KV: the pollutant with the highest AQI, the AQI exactly as received, the observation time and the reporting agency.
 - **`GET /v1/cell?y=<int>&x=<int>`** returns the areas a watch in that grid cell (0.2° latitude × 0.25° longitude, about 14 miles a side) could be nearest to, within 80 km. The watch picks the nearest one itself; its location never leaves the watch.
 - The free Workers plan allows 100,000 requests a day, about 4,000 watches at one request an hour.
 
@@ -13,7 +13,7 @@ Data: U.S. EPA AirNow and the agencies that report to it. AirNow data are prelim
 npm install
 npm test -- /path/to/reportingarea.dat   # parse a real file and check 20,000 random points
 npm run dev                              # local server at http://localhost:8787
-curl "http://localhost:8787/__scheduled?cron=28,58+*+*+*+*"   # run the download once
+curl "http://localhost:8787/__scheduled?cron=13,28,43,58+*+*+*+*"   # run the download once
 curl "http://localhost:8787/v1/cell?y=202&x=-320"             # Pittsburgh's cell
 ```
 
@@ -23,4 +23,4 @@ curl "http://localhost:8787/v1/cell?y=202&x=-320"             # Pittsburgh's cel
 3. `npx wrangler kv namespace create AQ`, then put the `id` it prints into `wrangler.toml`.
 4. `npm run deploy`. It prints the Worker's address, `https://aqi-near-me.<your-subdomain>.workers.dev`.
 5. Put that address plus `/v1/cell` in `Server.URL` in `source/AqiService.mc`, and rebuild the app.
-6. The first download runs at the next :28 or :58. Until then `/v1/cell` answers `{"e":"nodata"}` (HTTP 503).
+6. The first download runs at the next :13, :28, :43 or :58. Until then `/v1/cell` answers `{"e":"nodata"}` (HTTP 503).

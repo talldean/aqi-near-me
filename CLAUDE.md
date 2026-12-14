@@ -24,7 +24,7 @@ Any change to how AirNow data is fetched, shown, labeled or published must follo
 
 ## Project facts
 
-- **AirNow data:** the server in `server/` (a Cloudflare Worker) reads AirNow's public `reportingarea.dat` file every 30 minutes; no API key anywhere. The watch sends only its grid cell (about 14 miles) and picks the nearest area itself. The cell size and the 80 km limit must match in `server/src/airnow.js` and `source/AqiService.mc`. The developer deploys the server from their own Cloudflare account; see `server/README.md`.
+- **AirNow data:** the server in `server/` (a Cloudflare Worker) reads AirNow's public `reportingarea.dat` file every 15 minutes; no API key anywhere. The watch sends only its grid cell (about 14 miles) and picks the nearest area itself. The cell size and the 80 km limit must match in `server/src/airnow.js` and `source/AqiService.mc`. The developer deploys the server from their own Cloudflare account; see `server/README.md`.
 - **Build:** Connect IQ SDK 9.3.1. Java comes from Homebrew `openjdk@17`, so prepend `/opt/homebrew/opt/openjdk@17/bin` to PATH.
 - **Signing key:** `~/Garmin/developer_key.der`. Never commit it, and store updates must use this same key.
 - **Repo:** this git repo uses the SHA-256 object format. It lives on GitHub at talldean/aqi-near-me and is public. Never commit secrets, personal contact details or local paths. No license yet: all rights reserved.

@@ -6,7 +6,7 @@ Targets: Forerunner 265 / 265S (`fr265`, `fr265s`). `minApiLevel` is 3.2 (Weathe
 
 ## Data
 - **AirNow**, through this project's own server ([server/](server/README.md), a Cloudflare Worker). No API key is needed.
-  - Every 30 minutes the server downloads AirNow's public file `https://files.airnowtech.org/airnow/today/reportingarea.dat` and keeps each US reporting area's current reading: the pollutant with the highest AQI, its AQI exactly as received, the observation time and the reporting agency.
+  - Every 15 minutes the server downloads AirNow's public file `https://files.airnowtech.org/airnow/today/reportingarea.dat` and keeps each US reporting area's current reading: the pollutant with the highest AQI, its AQI exactly as received, the observation time and the reporting agency.
   - The watch asks for its grid cell only (`GET /v1/cell?y=&x=`, 0.2° × 0.25°, about 14 miles a side) and gets back the few areas it could be nearest to: `{"t": file time, "a": [[name, lat, lon, aqi, pollutant, observed epoch, agency], ...]}`. It picks the nearest one within 80 km itself, so its location never leaves the watch.
   - No area within 80 km gives "no monitors".
 - **Open-Meteo** (optional, no key): `https://air-quality-api.open-meteo.com/v1/air-quality?current=us_aqi,pm2_5&timezone=GMT`

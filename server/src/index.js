@@ -1,6 +1,7 @@
 // AQI Near Me server (Cloudflare Worker).
 //
-// Every 30 minutes, just after AirNow updates it, the scheduled job downloads
+// Every 15 minutes (just after AirNow's usual :25 and :55 updates, and in between
+// in case an update is late), the scheduled job downloads
 // AirNow's public reportingarea.dat file and keeps each US reporting area's
 // current reading in KV. A watch asks for its grid cell (GET /v1/cell?y=&x=)
 // and gets the few areas it might be nearest to; it picks the nearest itself,
@@ -47,10 +48,13 @@ export default {
   async scheduled(event, env, ctx) {
     const res = await fetch(FILE_URL, { headers: { "user-agent": UA } });
     if (!res.ok) throw new Error("AirNow file: HTTP " + res.status);
+    const t = Math.floor(Date.parse(res.headers.get("last-modified") || "") / 1000) || Math.floor(Date.now() / 1000);
+    // Unchanged file: skip the parse and the KV write (free plan: 1,000 writes a day).
+    const old = await areas(env);
+    if (old && old.t === t) { await res.body?.cancel(); return; }
     const a = parse(await res.text());
     // A short or broken file must not replace good data.
     if (a.length < 100) throw new Error("AirNow file: only " + a.length + " areas");
-    const t = Math.floor(Date.parse(res.headers.get("last-modified") || "") / 1000) || Math.floor(Date.now() / 1000);
     await env.AQ.put("areas", JSON.stringify({ t, a }));
     mem = null;
   },

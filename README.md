@@ -19,6 +19,7 @@ Targets: Forerunner 265 / 265S (`fr265`, `fr265s`). `minApiLevel` is 3.2 (Weathe
 - **AQI Alert**: full-screen alert when the air turns Unhealthy (red) or worse, on by default.
 
 ## How it works
+- Screenshots of every AQI level (glance, full view and alert): [screenshots/levels-demo](screenshots/levels-demo/README.md).
 - `AqiService.mc`: the background service. It runs on an hourly temporal event and never starts GPS.
   - Location: the **freshest** of the activity location, the last known position (`Position.getInfo`), the phone's weather observation location and the last location the foreground cached. Each one carries a timestamp, and the newest wins.
   - It keeps only a few fields, including the location it used and when that fix was taken, and returns them with `Background.exit()`.
@@ -38,7 +39,7 @@ Targets: Forerunner 265 / 265S (`fr265`, `fr265s`). `minApiLevel` is 3.2 (Weathe
 - `Alert.mc`: the **AQI Alert**, run by the background service after each successful fetch.
   - It alerts when a reading is 151 or more (Unhealthy, red, or worse) and no reading in the 24 hours before it was. One alert per episode: while readings stay red, there is no repeat, and the next alert needs a full day without a red reading.
   - It is a Connect IQ notification (`Notifications.showNotification`, API 5.1+): a full screen with the watch's usual vibration. The FR265 shows the title on the first screen (`AQI 162 Unhealthy`) and the body when opened (place, then `AirNow · preliminary` or `Open-Meteo · estimate`). It doesn't show the subtitle, so the title carries the number and category.
-  - Garmin draws the alert's text (always white, no color option). The icon is the one part the app chooses: the launcher ring with its center in the category's EPA color (`alert_*.png`, made by `scripts/make_alert_icons.py`). Notification icons lose transparency, so the icons are opaque black where the launcher icon is see-through. They have `scope="background"`, which the background service needs; without it, using them crashes the background refresh, and a try/catch can't stop that.
+  - Garmin draws the alert's text (always white, no color option). The icon is the one part the app chooses: the launcher ring with its center in the category's EPA color (`alert_*.png`, made by `scripts/make_alert_icons.py`). Notification icons lose transparency, so the icons are opaque black where the launcher icon is see-through. They have `scope="background"` and `dithering="none"` (the compiler otherwise speckles colors outside its palette, like Hazardous maroon), which the background service needs; without it, using them crashes the background refresh, and a try/catch can't stop that.
   - Never during sleep: the alert is held while the watch is in Sleep Mode (`ActivityMonitor` `isSleepMode`, deprecated but still on the 265/265S), in Do Not Disturb, or inside the sleep window from the user's Garmin Connect profile (bedtime to wake time). A held alert goes out at the first fetch after waking, but only if that reading is still red or worse.
   - The background service writes its own state: `rt` (time of the latest red reading) and `ap` (an alert is owed). Turning the setting off drops an owed alert. The setting counts as on unless it reads `false`: right after an install or settings update it can read as null.
   - Needs the `Notifications` and `UserProfile` permissions; the store listing will show both.
@@ -74,4 +75,9 @@ The `-a` part sends the settings definition. Without it, **File → Edit Persist
 1. Build for your exact model (`-d fr265` or `-d fr265s`).
 2. Connect the watch with USB. On a Mac you need **Android File Transfer** or **OpenMTP**, because the watch uses MTP.
 3. Copy `bin/AqiWidget.prg` to `GARMIN/APPS/` on the watch, then unplug.
-4. Side-loaded apps get **no settings page** in the phone app. To set the key, either build once with a temporary default in `properties.xml` (don't commit it), or rely on the Open-Meteo estimate.
+4. Side-loaded apps get **no settings page** in the phone app. For your own watch, build with your key from `local/apikey.txt` built in (gitignored output; never share or publish this file):
+   ```bash
+   SIM_BUILD_ONLY=1 scripts/sim.sh fr265 && "$SDK/bin/monkeyc" -r -d fr265 -f scripts/sim.jungle -o local/watch/AQINearMe.prg -y ~/Garmin/developer_key.der
+   ```
+   Then copy `local/watch/AQINearMe.prg` to `GARMIN/APPS/`. Without a key the app uses the Open-Meteo estimate.
+5. After installing, open the glance. It says "Waiting for first update" until the first fetch comes back: about 3 to 4 minutes on a real FR265 (2026-12-14), with the phone nearby. If an app crashes on the watch, the crash is logged in `GARMIN/APPS/LOGS/CIQ_LOG.YML`.

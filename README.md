@@ -1,71 +1,50 @@
-# AQI Near Me (Connect IQ widget + glance)
+# AQI Near Me
 
-Shows the current US AQI near you, using the worst pollutant from AirNow. It falls back to an Open-Meteo **estimate** (from a forecast, not a monitor) when AirNow can't be used.
+Shows the current US Air Quality Index (AQI) near you on your Garmin watch, as a glance and a full-screen view. It's free, it never turns on GPS, and it can alert you when the air turns unhealthy.
 
-Targets: the 70 round watches with Connect IQ API 5.0 or newer (every current Forerunner, Fenix, Epix, Enduro, Venu, vivoactive, MARQ, Instinct AMOLED and more; see `manifest.xml`). `minApiLevel` is 5.0: API 3.x watches can't build an app that asks for the `Notifications` permission, which the AQI Alert needs. Venu 2 / 2S / 2 Plus and D2 Air X10 are API 5.0, so they get everything but the alert. Optional APIs are guarded with `has`. Simulator-checked screens: [screenshots/devices](screenshots/devices/README.md).
+| Glance | Full view |
+|---|---|
+| ![Glance](screenshots/levels-demo/1-good-glance.jpg) | ![Full view](screenshots/levels-demo/1-good-full.jpg) |
 
-## Data
-- **AirNow**, through this project's own server ([server/](server/README.md), a Cloudflare Worker). No API key is needed.
-  - Every 15 minutes the server downloads AirNow's public file `https://files.airnowtech.org/airnow/today/reportingarea.dat` and keeps each US reporting area's current reading: the pollutant with the highest AQI, its AQI exactly as received, the observation time and the reporting agency.
-  - The watch asks for its grid cell only (`GET /v1/cell?y=&x=`, 0.2° × 0.25°, about 14 miles a side) and gets back the few areas it could be nearest to: `{"t": file time, "a": [[name, lat, lon, aqi, pollutant, observed epoch, agency], ...]}`. It picks the nearest one within 80 km itself, so its location never leaves the watch.
-  - No area within 80 km gives "no monitors".
-  - The reply's `t` is the time of AirNow's file. If it's more than 2 hours old, or the server answers HTTP 5xx, the watch treats AirNow as failed with "server error" (then the estimate, if that's on).
-- **Open-Meteo** (optional, no key): `https://air-quality-api.open-meteo.com/v1/air-quality?current=us_aqi,pm2_5&timezone=GMT`
+*Forerunner 265 simulator, with a demo value. Every AQI level: [screenshots/levels-demo](screenshots/levels-demo/README.md).*
 
-## Settings (in the Connect IQ / Garmin Connect phone app)
-- **Use Open-Meteo estimate**: fallback when AirNow can't be used, on by default.
-- **AQI Alert**: full-screen alert when the air turns Unhealthy (red) or worse, on by default.
+## Get it
+- **Garmin Connect IQ store:** submitted, and in Garmin's review.
+- **Supported watches:** 70 round Garmin watches with Connect IQ 5.0 or newer, including Forerunner 165/170/255/265/570/955/965/970, fēnix 7/8/9 and fēnix E, epix (Gen 2) and epix Pro, Enduro 3/4, Venu 2/3/4, vívoactive 5/6, Instinct 3 AMOLED, MARQ (Gen 2/3), Approach, Descent and D2 models. Venu 2 / 2S / 2 Plus and D2 Air X10 get everything but the AQI Alert, which needs Connect IQ 5.1.
 
-## How it works
-- Screenshots of every AQI level (glance, full view and alert): [screenshots/levels-demo](screenshots/levels-demo/README.md).
-- `AqiService.mc`: the background service. It runs on an hourly temporal event and never starts GPS.
-  - Location: the **freshest** of the activity location, the last known position (`Position.getInfo`), the phone's weather observation location and the last location the foreground cached. Each one carries a timestamp, and the newest wins.
-  - It keeps only a few fields, including the location it used and when that fix was taken, and returns them with `Background.exit()`.
-- `AqiApp.onBackgroundData`: the foreground saves the result to `Application.Storage`.
-- `Sched.onOpen`: when the glance or widget opens, it caches your location and asks for a refresh (a one-shot event, no sooner than 5 minutes after the last one) if any of these is true:
-  - the last fetch is more than 60 minutes old, or a failure is more than 5 minutes old;
-  - you are more than 40 km (about 25 miles) from where the shown reading was fetched for;
-  - the reading's location is more than 2 hours old and a newer one is available.
-- `Store.state`: when something is wrong with the shown reading, the glance and widget say one of two things:
-  - **Updating** (blue) when a refresh is pending (requested less than 15 minutes ago), the phone is connected, and retrying could help. The number keeps its color.
-  - **Stale: <reason>** (amber, gray number) otherwise, including when the refresh fails. The reasons are moved, old location, old data (observation more than 2 hours old), server error (the server's copy of AirNow's file is more than 2 hours old, or it answered HTTP 5xx), no phone, no location, no API key, bad API key, HTTP nnn, no monitors, and timeout.
-  - With no data at all, it shows a setup hint.
-- Labels (full view, top to bottom): place, number, category, `US AQI · <pollutant>`, then
-  - AirNow: `40m ago · <reporting agency>` and `AirNow · preliminary` (AirNow data use guidelines);
-  - Open-Meteo: `40m ago` and `Open-Meteo · estimate`. Open-Meteo has no place names, so the place is the first of these within 40 km: the phone's weather location name, then the area of the last AirNow reading; else coordinates (`40.0°N 75.2°W`). Garmin has deprecated the weather name field and the simulator returns null for it.
-  - The glance's last line ends in `· prelim.` or `· estimate`.
-- `Alert.mc`: the **AQI Alert**, run by the background service after each successful fetch.
-  - It alerts when a reading is 151 or more (Unhealthy, red, or worse) and no reading in the 24 hours before it was. One alert per episode: while readings stay red, there is no repeat, and the next alert needs a full day without a red reading.
-  - It is a Connect IQ notification (`Notifications.showNotification`, API 5.1+): a full screen with the watch's usual vibration. The FR265 shows the title on the first screen (`AQI 162 Unhealthy`) and the body when opened (place, then `AirNow · preliminary` or `Open-Meteo · estimate`). It doesn't show the subtitle, so the title carries the number and category.
-  - Garmin draws the alert's text (always white, no color option). The icon is the one part the app chooses: the launcher ring with its center in the category's EPA color (`alert_*.png`, made by `scripts/make_alert_icons.py`). Notification icons lose transparency, so the icons are opaque black where the launcher icon is see-through. They have `scope="background"` and `dithering="none"` (the compiler otherwise speckles colors outside its palette, like Hazardous maroon), which the background service needs; without it, using them crashes the background refresh, and a try/catch can't stop that.
-  - Never during sleep: the alert is held while the watch is in Sleep Mode (`ActivityMonitor` `isSleepMode`, deprecated but still on the 265/265S), in Do Not Disturb, or inside the sleep window from the user's Garmin Connect profile (bedtime to wake time). A held alert goes out at the first fetch after waking, but only if that reading is still red or worse.
-  - The background service writes its own state: `rt` (time of the latest red reading) and `ap` (an alert is owed). Turning the setting off drops an owed alert. The setting counts as on unless it reads `false`: right after an install or settings update it can read as null.
-  - Needs the `Notifications` and `UserProfile` permissions; the store listing will show both.
-- Storage is compared by timestamp and never relies on `deleteValue`. `onBackgroundData` can run in a separate app instance, and in the simulator a running glance still saw keys that instance had deleted.
+## What you see
+- **The AQI number,** colored in the six official US EPA categories: Good, Moderate, Unhealthy for Sensitive Groups, Unhealthy, Very Unhealthy and Hazardous. The glance shortens "Unhealthy for Sensitive Groups" to "Sensitive Groups".
+- **Where and what:** the nearest reporting area, and the pollutant with the highest AQI there (such as ozone or PM2.5).
+- **How old it is:** for example "40m ago". AirNow readings are marked "preliminary"; Open-Meteo readings are marked "estimate".
+- **Who reported it:** the full view names the air quality agency behind each AirNow reading.
 
-## Build
-```bash
-export PATH="/opt/homebrew/opt/openjdk@17/bin:$PATH"
-SDK="$(cat ~/Library/Application\ Support/Garmin/ConnectIQ/current-sdk.cfg)"
-"$SDK/bin/monkeyc" -d fr265 -f monkey.jungle -o bin/AqiWidget.prg -y ~/Garmin/developer_key.der
-```
-The signing key is `~/Garmin/developer_key.der`. **Back it up.** Store updates must be signed with the same key.
+## Updates
+- The app refreshes about once an hour. When you open it after moving more than about 25 miles, it refreshes right away.
+- It never turns on GPS. It uses locations your watch already has: your last activity, its last known position, or your phone's weather location.
+- Readings come through your phone, so the phone needs to be nearby with Garmin Connect running.
 
-## Simulator
-```bash
-"$SDK/bin/connectiq" &          # start the simulator
-"$SDK/bin/monkeydo" bin/AqiWidget.prg fr265 -a "bin/AqiWidget-settings.json:GARMIN/Settings/AQIWIDGET-settings.json"
-```
-The `-a` part sends the settings definition. Without it, **File → Edit Persistent Storage → Edit Application.Properties** says "No settings file found".
-- **Settings → Set Position** and **Settings → Set Weather** give fake location and weather. Use US points only (AirNow covers the US), for example 40.5, -80.0 near Pittsburgh.
-- **Simulation → Background Events → Temporal Event** runs a fetch. The first one after loading the app sometimes doesn't come back; fire it again.
-- **Settings → Connection Type → BLE → Not Connected** tests the "no phone" state.
-- **AQI Alert:** **Settings → Sleep Mode** and **Settings → Do Not Disturb** test the sleep hold. The alert's title shows first; click the watch's START button to open it and BACK to dismiss it (Escape doesn't). To test, temporarily force a red value in `AqiService.mc` and shorten `Alert.DAY` to 60 seconds, then revert both. The properties editor wouldn't open during testing, so test "setting off" by building with the property default set to `false`.
-- **Testing against a local server** (`npm run dev` in `server/`): point `Server.URL` in `AqiService.mc` at `http://localhost:8787/v1/cell` temporarily, and turn off **Settings → Use Device HTTPS Requirements**, or every request fails with -1001. Turn it back on, and revert the URL, afterwards.
+When a reading can't be refreshed, you'll see why:
+- **Updating** (blue): a refresh is on its way.
+- **Stale: _reason_** (amber, with the number in gray): the reading shown is out of date. Common reasons:
+  - **no phone:** the watch isn't connected to your phone.
+  - **no location:** the watch has no recent location. Recording an outdoor activity gives it one.
+  - **moved / old location:** you've moved, or the location is old; it will refresh.
+  - **old data:** the latest reading is more than 2 hours old.
+  - **no monitors:** there's no AirNow reporting area within 80 km (50 miles).
+  - **server error / timeout / HTTP _nnn_:** the data couldn't be fetched. It will try again.
 
-## Side-load to the watch
-1. Build for your exact model (`-d fr265` or `-d fr265s`).
-2. Connect the watch with USB. On a Mac you need **Android File Transfer** or **OpenMTP**, because the watch uses MTP.
-3. Copy `bin/AqiWidget.prg` to `GARMIN/APPS/` on the watch, then unplug.
-4. Side-loaded apps get **no settings page** in the phone app, so they use the defaults (estimate fallback and AQI Alert both on).
-5. After installing, open the glance. It says "Waiting for first update" until the first fetch comes back: about 3 to 4 minutes on a real FR265 (2026-12-14), with the phone nearby. If an app crashes on the watch, the crash is logged in `GARMIN/APPS/LOGS/CIQ_LOG.YML`.
+## Settings
+In the Connect IQ app (or Garmin Connect) on your phone:
+- **Use Open-Meteo estimate** (on by default): when AirNow can't be used, show an Open-Meteo estimate instead.
+- **AQI Alert** (on by default): a full-screen alert when the air turns Unhealthy (151) or worse. One alert per bad-air episode, and never while you sleep: it waits for your Garmin sleep schedule, Sleep Mode and Do Not Disturb.
+
+## Privacy
+Your location stays on your watch. To get readings, the app sends only a rough area, about 14 miles across, to the app's server, and picks the nearest reporting area itself. No account, no tracking, no ads. If the Open-Meteo estimate is used, your location is sent to Open-Meteo for it.
+
+## Data and credits
+- **Air quality data:** U.S. EPA [AirNow](https://www.airnow.gov) and the federal, state, local and tribal agencies that report to it. AirNow data is preliminary: it's shown before it's fully verified, and may change later.
+- **Fallback:** [Open-Meteo](https://open-meteo.com) air quality estimates, from a forecast model, not a monitor.
+- For information only; not for legal, medical or emergency decisions.
+
+## Developers
+Build, simulator and side-load steps, and how the app works inside: [DEVELOPMENT.md](DEVELOPMENT.md). The data server: [server/](server/README.md).

@@ -15,6 +15,8 @@ import Toybox.Time;
 //   "pq"  epoch a refresh was last requested; it is pending while newer than r.t
 //   "pl"  [name, lat, lon] place name of the last AirNow reading, reused to
 //         name Open-Meteo estimates (which have none) taken nearby
+//   "h"   short reading history for the trend arrow, in the order saved:
+//         [[obs epoch, aqi, source "an"|"om", area|null, lat, lon], ...]
 //
 // Nothing here relies on deleteValue: onBackgroundData can run in a separate
 // app instance, and the simulator showed a running glance still seeing keys
@@ -23,6 +25,16 @@ import Toybox.Time;
 module Store {
     const STALE_OBS = 7200;   // 2 h
     const PENDING_MAX = 900;  // a requested refresh that hasn't run in 15 min isn't "Updating" any more
+    // Trend arrow: compare with a reading observed 2 to 3 hours before the
+    // shown one (110 to 200 min, as readings come about hourly), from the same
+    // source and place. Arrow when the AQI moved TREND_PTS or more, or is in
+    // a different EPA category.
+    const TREND_MIN = 6600;
+    const TREND_MAX = 12000;
+    const TREND_PTS = 20;
+    const HIST_KEEP = 14400;  // history older than 4 h before the newest reading is dropped
+    const HIST_MAX = 8;
+    const SAME_KM = 10.0;     // Open-Meteo readings this close count as the same place
 
     function saveResult(data) as Void {
         if (!(data instanceof Dictionary)) {
@@ -41,6 +53,7 @@ module Store {
                 }
             }
             Application.Storage.setValue("d", d);
+            addHistory(d);
             // The background may have found a newer fix than the one the
             // foreground cached; keep "loc" the freshest, or the moved check
             // would compare against an old place and say "moved".
@@ -96,6 +109,8 @@ module Store {
 
         var model = "om".equals(d["s"]);
         return {
+            // 1 rising, -1 falling, 0 steady or unknown; none while stale
+            :trend => stale ? 0 : trend(d),
             :aqi => aqi,
             :color => stale ? 0x7A7A7A : color(aqi),
             :cat => category(aqi),
@@ -114,6 +129,89 @@ module Store {
             :credit => model ? "Open-Meteo · estimate" : "AirNow · preliminary",
             :prelim => !model
         };
+    }
+
+    // Add the reading to "h". One entry per observation time and source:
+    // fetching the same observation again replaces it.
+    function addHistory(d as Dictionary) as Void {
+        if (!(d["o"] instanceof Number) || !(d["aqi"] instanceof Number)) {
+            return;
+        }
+        var o = d["o"] as Number;
+        var old = Application.Storage.getValue("h");
+        var h = [] as Array;
+        if (old instanceof Array) {
+            for (var i = 0; i < old.size(); i++) {
+                var e = old[i];
+                if (e instanceof Array && e.size() >= 6 && e[0] instanceof Number
+                        && !((e[0] as Number) == o && d["s"].equals(e[2]))
+                        && o - (e[0] as Number) <= HIST_KEEP) {
+                    h.add(e);
+                }
+            }
+        }
+        h.add([o, d["aqi"], d["s"], d["a"], d["la"], d["lo"]]);
+        while (h.size() > HIST_MAX) {
+            h = h.slice(1, null);
+        }
+        Application.Storage.setValue("h", h);
+    }
+
+    // 1 when the AQI rose substantially over the last 2 to 3 hours, -1 when it
+    // fell, 0 when steady or there is no earlier reading to compare with.
+    // Only compares readings from the same source and place: an AirNow area
+    // with the same area, an Open-Meteo estimate with one within SAME_KM.
+    function trend(d as Dictionary) as Number {
+        var h = Application.Storage.getValue("h");
+        if (!(h instanceof Array) || !(d["o"] instanceof Number)) {
+            return 0;
+        }
+        var o = d["o"] as Number;
+        var aqi = d["aqi"] as Number;
+        var an = "an".equals(d["s"]);
+        var prev = null;
+        var best = 0;
+        for (var i = 0; i < h.size(); i++) {   // the matching reading farthest back wins
+            var e = h[i];
+            if (!(e instanceof Array) || e.size() < 6 || !(e[0] instanceof Number) || !(e[1] instanceof Number)) {
+                continue;
+            }
+            var dt = o - (e[0] as Number);
+            if (dt < TREND_MIN || dt > TREND_MAX || dt <= best || !(d["s"].equals(e[2]))) {
+                continue;
+            }
+            if (an) {
+                if (!(e[3] instanceof String) || !(e[3] as String).equals(d["a"])) {
+                    continue;
+                }
+            } else if (e[4] == null || e[5] == null || d["la"] == null || d["lo"] == null
+                    || Loc.km(e[4].toFloat(), e[5].toFloat(), d["la"].toFloat(), d["lo"].toFloat()) > SAME_KM) {
+                continue;
+            }
+            prev = e[1] as Number;
+            best = dt;
+        }
+        if (prev == null) {
+            return 0;
+        }
+        var delta = aqi - prev;
+        if (delta >= TREND_PTS || (delta > 0 && level(aqi) != level(prev))) {
+            return 1;
+        }
+        if (-delta >= TREND_PTS || (delta < 0 && level(aqi) != level(prev))) {
+            return -1;
+        }
+        return 0;
+    }
+
+    // EPA category, 0 (Good) to 5 (Hazardous)
+    function level(a as Number) as Number {
+        if (a <= 50) { return 0; }
+        if (a <= 100) { return 1; }
+        if (a <= 150) { return 2; }
+        if (a <= 200) { return 3; }
+        if (a <= 300) { return 4; }
+        return 5;
     }
 
     // Name for an Open-Meteo reading saved without one: a nearby place name,

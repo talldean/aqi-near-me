@@ -70,9 +70,17 @@ class AqiWidgetView extends WatchUi.View {
         // the extra pixel above were tuned by eye on the 265 (416 px) and
         // scale with the screen: px(n) is n pixels on a 416 px screen.
         dc.setColor(stale ? 0x7A7A7A : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        drawNumber(dc, cx, areaY + hx * 286 / 1000 + px(h, 1), // place name's baseline, +1 px
+        var dig = drawNumber(dc, cx, areaY + hx * 286 / 1000 + px(h, 1), // place name's baseline, +1 px
                    caty - hs * 319 / 1000,                    // top of the category's capitals
                    hx * 7 / 20 + px(h, 2), (s[:aqi] as Number).toString());
+
+        // trend arrow right of the digits, in the category color: the AQI
+        // rose or fell substantially in the last 2 to 3 hours (Store.trend)
+        var tr = s[:trend] as Number;
+        if (tr != 0) {
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            drawArrow(dc, dig[0] + px(h, 14), dig[1], dig[2] * 2 / 5, tr > 0);
+        }
 
         // category, pollutant
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
@@ -108,8 +116,9 @@ class AqiWidgetView extends WatchUi.View {
     // below. Uses the watch's own scalable number face where it has one (the
     // Fenix's Bionic, else Roboto), so the digits can be sized exactly;
     // otherwise FONT_NUMBER_HOT, centered on its digits.
+    // Returns [right edge of the digits, their vertical middle, their height].
     hidden function drawNumber(dc as Graphics.Dc, cx as Number, y0 as Number, y1 as Number,
-                               gap as Number, txt as String) as Void {
+                               gap as Number, txt as String) as [Number, Number, Number] {
         var want = y1 - y0 - 2 * gap;      // digit height we want
         var font = Graphics.FONT_NUMBER_HOT as Graphics.FontType;
         var cap = 0.711;                   // digit height / em size (Roboto)
@@ -133,6 +142,26 @@ class AqiWidgetView extends WatchUi.View {
         // digits: baseline at y1 - gap, top at baseline - cap * em
         var base = y1 - gap - (want - cap * em) / 2;   // re-center if the font isn't exactly `want`
         dc.drawText(cx, base - Graphics.getFontAscent(font), font, txt, Graphics.TEXT_JUSTIFY_CENTER);
+        var dh = (cap * em).toNumber();
+        return [cx + dc.getTextWidthInPixels(txt, font) / 2, (base - dh / 2).toNumber(), dh];
+    }
+
+    // Solid arrow (a triangle on a short stem), `size` px tall, its left
+    // edge at x and centered on y; points up when `up`.
+    hidden function drawArrow(dc as Graphics.Dc, x as Number, y as Number, size as Number, up as Boolean) as Void {
+        var hw = size * 9 / 20;          // half the head's width
+        var head = size * 11 / 20;       // head height
+        var sw = size / 7 + 1;           // stem width
+        var top = y - size / 2;
+        var bot = top + size;
+        var mx = x + hw;
+        if (up) {
+            dc.fillPolygon([[mx, top], [x + 2 * hw, top + head], [x, top + head]]);
+            dc.fillRectangle(mx - sw / 2, top + head - 1, sw, bot - top - head + 1);
+        } else {
+            dc.fillPolygon([[mx, bot], [x, bot - head], [x + 2 * hw, bot - head]]);
+            dc.fillRectangle(mx - sw / 2, top, sw, bot - head - top + 1);
+        }
     }
 
     // n pixels on a 416 px screen, scaled to this one (rounded, at least 1).

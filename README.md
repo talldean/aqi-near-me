@@ -17,6 +17,7 @@ Shows the current US Air Quality Index (AQI) near you on your Garmin watch, as a
 - **Where and what:** the nearest reporting area, and the pollutant with the highest AQI there (such as ozone or PM2.5).
 - **How old it is:** for example "40m ago". AirNow readings are marked "preliminary"; Open-Meteo readings are marked "estimate".
 - **Who reported it:** the full view names the air quality agency behind each AirNow reading.
+- **Which way it's heading:** the full view shows a small arrow next to the number when the AQI has risen or fallen a lot in the last 2 to 3 hours (20 points or more, or into another category). No arrow means it's steady, or there isn't an earlier reading to compare yet. ([Demo screenshots](screenshots/trend-demo/README.md).)
 
 ## Updates
 - The app refreshes about once an hour. When you open it after moving more than about 25 miles, it refreshes right away.

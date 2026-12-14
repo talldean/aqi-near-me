@@ -32,6 +32,14 @@ module Store {
         if (d instanceof Dictionary) {
             d["f"] = t;
             Application.Storage.setValue("d", d);
+            // The background may have found a newer fix than the one the
+            // foreground cached; keep "loc" the freshest, or the moved check
+            // would compare against an old place and say "moved".
+            var loc = Application.Storage.getValue("loc");
+            if (d["la"] != null && d["lo"] != null && d["lt"] != null
+                    && (!(loc instanceof Array) || (d["lt"] as Number) > (loc[2] as Number))) {
+                Application.Storage.setValue("loc", [d["la"], d["lo"], d["lt"]]);
+            }
         }
     }
 

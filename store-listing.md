@@ -57,7 +57,7 @@ First release: AQI glance and full view, AQI Alert, Open-Meteo estimate fallback
 
 ## Store icon
 
-Still needed: 500 x 500 px, sRGB, about 10 px of padding, on a solid background color that isn't black or transparent, with no Garmin branding (Garmin brand guidelines). The current launcher icon is only 60 x 60 px.
+`store/icon-500.png`: 500 x 500 px, sRGB. The launcher icon's design (the six official AQI colors around a green center) on a solid navy background, with no text and no Garmin branding, per Garmin's brand guidelines. Made by `scripts/make_store_icon.py`.
 
 ## Still to check in the form
 

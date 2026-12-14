@@ -1,6 +1,6 @@
 # AQI Near Me — Connect IQ widget + glance
 
-Garmin Connect IQ widget (with glance) for the Forerunner 265 / 265S that shows the current US AQI near the wearer. The data comes from AirNow, with an Open-Meteo "estimate" fallback. Build, simulator and side-load steps are in [README.md](README.md). The goal is eventual publication on the Garmin Connect IQ store.
+Garmin Connect IQ widget (with glance) for round Garmin watches with API 5.0+ (70 devices, see `manifest.xml`; developed on the Forerunner 265) that shows the current US AQI near the wearer. The data comes from AirNow, with an Open-Meteo "estimate" fallback. Build, simulator and side-load steps are in [README.md](README.md). The goal is eventual publication on the Garmin Connect IQ store.
 
 ## Data use rules (AirNow)
 

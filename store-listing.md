@@ -38,13 +38,13 @@ PERMISSIONS NEEDED
 - Notifications: for the AQI Alert.
 - User Profile: to read your sleep schedule, so alerts never wake you.
 
-## What's new (1.1.0)
+## What's new (1.2.0)
 
 First release: AQI glance and full view, AQI Alert, Open-Meteo estimate fallback.
 
 ## Supported devices
 
-Forerunner 265, Forerunner 265S.
+70 round Garmin watches with Connect IQ 5.0 or newer, including Forerunner 165/170/255/265/570/955/965/970, fēnix 7/8/9 and fēnix E, epix (Gen 2) and epix Pro, Enduro 3/4, Venu 2/3/4, vívoactive 5/6, Instinct 3 AMOLED, MARQ (Gen 2/3), Approach, Descent and D2 models. The store lists them all from the app. The AQI Alert needs Connect IQ 5.1, so Venu 2 / 2S / 2 Plus and D2 Air X10 get everything but the alert.
 
 ## Screenshots
 

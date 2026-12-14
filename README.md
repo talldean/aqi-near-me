@@ -2,7 +2,7 @@
 
 Shows the current US AQI near you, using the worst pollutant from AirNow. It falls back to an Open-Meteo **estimate** (from a forecast, not a monitor) when AirNow can't be used.
 
-Targets: Forerunner 265 / 265S (`fr265`, `fr265s`). `minApiLevel` is 3.2 (Weather module). Optional APIs are guarded with `has`.
+Targets: the 70 round watches with Connect IQ API 5.0 or newer (every current Forerunner, Fenix, Epix, Enduro, Venu, vivoactive, MARQ, Instinct AMOLED and more; see `manifest.xml`). `minApiLevel` is 5.0: API 3.x watches can't build an app that asks for the `Notifications` permission, which the AQI Alert needs. Venu 2 / 2S / 2 Plus and D2 Air X10 are API 5.0, so they get everything but the alert. Optional APIs are guarded with `has`. Simulator-checked screens: [screenshots/devices](screenshots/devices/README.md).
 
 ## Data
 - **AirNow**, through this project's own server ([server/](server/README.md), a Cloudflare Worker). No API key is needed.

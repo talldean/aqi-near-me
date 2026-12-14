@@ -2,6 +2,7 @@ import Toybox.Application;
 import Toybox.Background;
 import Toybox.Communications;
 import Toybox.Lang;
+import Toybox.PersistedContent;
 import Toybox.System;
 import Toybox.Time;
 
@@ -69,12 +70,15 @@ class AqiServiceDelegate extends System.ServiceDelegate {
     // AirNow returns a top-level array, one row per pollutant (each from its
     // own nearest monitor). "No monitors in range" comes back as HTTP 200 with
     // a {"WebServiceError": [...]} object instead.
-    function onAirNow(code as Number, data) as Void {
+    function onAirNow(code as Number, data as Dictionary or String or ByteArray or PersistedContent.Iterator or Null) as Void {
+        // Declared per the SDK signature, but AirNow's top-level JSON array arrives as an Array.
+        var rows = data as Object or Null;
+        data = null;
         if (code != 200) {
             primaryFailed(code == -104 || code == -2 ? "nophone" : "http", code);
             return;
         }
-        if (!(data instanceof Array)) {
+        if (!(rows instanceof Array)) {
             primaryFailed("nodata", code);
             return;
         }
@@ -82,8 +86,8 @@ class AqiServiceDelegate extends System.ServiceDelegate {
         var best = null;
         var bestAqi = -1;
         var area = null;
-        for (var i = 0; i < data.size(); i++) {
-            var row = data[i];
+        for (var i = 0; i < rows.size(); i++) {
+            var row = rows[i];
             if (!(row instanceof Dictionary)) {
                 continue;
             }
@@ -99,7 +103,7 @@ class AqiServiceDelegate extends System.ServiceDelegate {
                 best = row;
             }
         }
-        data = null; // free the parsed response before building the result
+        rows = null; // free the parsed response before building the result
 
         if (best == null) {
             primaryFailed("nodata", code);
@@ -150,7 +154,7 @@ class AqiServiceDelegate extends System.ServiceDelegate {
     }
 
     // {"current":{"time":"2026-12-14T01:00","interval":3600,"us_aqi":25,"pm2_5":9.3}, ...}
-    function onOpenMeteo(code as Number, data) as Void {
+    function onOpenMeteo(code as Number, data as Dictionary or String or ByteArray or PersistedContent.Iterator or Null) as Void {
         if (code != 200 || !(data instanceof Dictionary) || !(data["current"] instanceof Dictionary)) {
             // Report the AirNow problem; it's the one the user can fix.
             finish(_warn, _warnCode, null);

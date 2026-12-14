@@ -43,14 +43,22 @@ class AqiGlanceView extends WatchUi.GlanceView {
         dc.drawText(x, y, fBig, num, Graphics.TEXT_JUSTIFY_LEFT);
         var nw = dc.getTextWidthInPixels(num + " ", fBig);
         dc.setColor(stale ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + nw, y, fBig, (s[:catShort] as String) + " · " + s[:p], Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(x + nw, y, fBig, fit(dc, s[:catShort] as String, fBig, w - x - nw), Graphics.TEXT_JUSTIFY_LEFT);
         y += hBig;
 
         // line 2: area (or "model estimate") — or the stale badge if short on room
-        var area = s[:area];
+        // line 2: "PM2.5 · Seattle" / "PM2.5 · model estimate" (pollutant name only,
+        // the Open-Meteo concentration is shown in the full view)
         if (three) {
+            var p = s[:p] as String;
+            var sp = p.find(" ");
+            if (sp != null) {
+                p = p.substring(0, sp);
+            }
+            var area = s[:area];
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, y, fSm, area != null ? area : "", Graphics.TEXT_JUSTIFY_LEFT);
+            dc.drawText(x, y, fSm, fit(dc, area != null ? p + " · " + area : p, fSm, w - x),
+                        Graphics.TEXT_JUSTIFY_LEFT);
             y += hSm;
         }
 
@@ -71,5 +79,21 @@ class AqiGlanceView extends WatchUi.GlanceView {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
             dc.drawText(bx + 4, y, fSm, txt, Graphics.TEXT_JUSTIFY_LEFT);
         }
+    }
+
+    // Trim text with "..." until it fits in maxW pixels.
+    hidden function fit(dc as Graphics.Dc, t as String, f as Graphics.FontType, maxW as Number) as String {
+        if (dc.getTextWidthInPixels(t, f) <= maxW) {
+            return t;
+        }
+        var n = t.length();
+        while (n > 1) {
+            n--;
+            var c = t.substring(0, n) + "...";
+            if (dc.getTextWidthInPixels(c, f) <= maxW) {
+                return c;
+            }
+        }
+        return t.substring(0, 1);
     }
 }

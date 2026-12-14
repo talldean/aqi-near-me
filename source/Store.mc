@@ -37,9 +37,9 @@ module Store {
 
     // What to draw. Returns null when there has never been any data
     // (caller shows setupHint()); otherwise a dictionary:
-    //   :aqi :color :cat :catShort :p :area :age ("obs 40m ago")
-    //   :stale (Boolean)    show STALE: <why> and gray the number
-    //   :updating (Boolean) show "Updating..." instead: a refresh is on its way
+    //   :aqi :color :cat :catShort :p :area :age ("40m ago")
+    //   :stale (Boolean)    show Stale: <why> and gray the number
+    //   :updating (Boolean) show "Updating" instead: a refresh is on its way
     //   :why (reason text or null) :model (Boolean)
     //   :credit (source credit text) :prelim (Boolean: show "preliminary")
     //
@@ -86,7 +86,7 @@ module Store {
             :catShort => categoryShort(aqi),
             :p => d["p"],
             :area => model ? "model estimate" : d["a"],
-            :age => "obs " + ago(obsAge),
+            :age => ago(obsAge),
             :stale => stale,
             :updating => updating,
             :why => why,

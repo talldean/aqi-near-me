@@ -27,8 +27,8 @@ Targets: Forerunner 265 / 265S (`fr265`, `fr265s`). `minApiLevel` is 3.2 (Weathe
   - you are more than 40 km (about 25 miles) from where the shown reading was fetched for;
   - the reading's location is more than 2 hours old and a newer one is available.
 - `Store.state`: when something is wrong with the shown reading, the glance and widget say one of two things:
-  - **Updating...** (blue) when a refresh is pending (requested less than 15 minutes ago), the phone is connected, and retrying could help. The number keeps its color.
-  - **STALE: <reason>** (amber, gray number) otherwise, including when the refresh fails. The reasons are moved, old location, old data (observation more than 2 hours old), no phone, no location, no API key, bad API key, HTTP nnn, no monitors, and timeout.
+  - **Updating** (blue) when a refresh is pending (requested less than 15 minutes ago), the phone is connected, and retrying could help. The number keeps its color.
+  - **Stale: <reason>** (amber, gray number) otherwise, including when the refresh fails. The reasons are moved, old location, old data (observation more than 2 hours old), no phone, no location, no API key, bad API key, HTTP nnn, no monitors, and timeout.
   - With no data at all, it shows a setup hint.
 - Storage is compared by timestamp and never relies on `deleteValue`. `onBackgroundData` can run in a separate app instance, and in the simulator a running glance still saw keys that instance had deleted.
 

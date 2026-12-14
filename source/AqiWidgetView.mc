@@ -54,7 +54,7 @@ class AqiWidgetView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, h * 69 / 100, Graphics.FONT_XTINY, "US AQI · " + s[:p], ctr);
 
-        // "obs 40m ago · preliminary" — AirNow data must be marked preliminary
+        // "40m ago · preliminary" — AirNow data must be marked preliminary
         var f = Graphics.FONT_XTINY;
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, h * 77 / 100, f,
@@ -65,10 +65,10 @@ class AqiWidgetView extends WatchUi.View {
         var cy = h * 84 / 100;
         dc.drawText(cx, cy, f, Store.fit(dc, s[:credit] as String, f, chord(w, h, cy) - 16), ctr);
 
-        // "STALE: <reason>" (amber) or the softer "Updating..." (blue)
+        // "Stale: <reason>" (amber) or the softer "Updating" (blue)
         if (stale || s[:updating] as Boolean) {
             var by = h * 91 / 100;
-            var txt = Store.fit(dc, stale ? "STALE: " + s[:why] : "Updating...", f, chord(w, h, by) - 24);
+            var txt = Store.fit(dc, stale ? "Stale: " + s[:why] : "Updating", f, chord(w, h, by) - 24);
             var bw = dc.getTextWidthInPixels(txt, f) + 16;
             var bh = dc.getFontHeight(f);
             dc.setColor(stale ? 0xFFAA00 : 0x5AA9E6, Graphics.COLOR_TRANSPARENT);

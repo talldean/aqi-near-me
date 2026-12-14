@@ -4,7 +4,7 @@ import Toybox.WatchUi;
 
 (:glance)
 class AqiGlanceView extends WatchUi.GlanceView {
-    const AMBER = 0xFFAA00; // STALE
+    const AMBER = 0xFFAA00; // Stale badge
     const BLUE = 0x5AA9E6;  // Updating (softer)
 
     function initialize() {
@@ -50,12 +50,12 @@ class AqiGlanceView extends WatchUi.GlanceView {
         y += hBig;
 
         // line 2: "PM2.5 · Seattle" / "PM2.5 · model estimate" — or, when the data
-        // is stale, a "STALE: no phone" badge (the reason matters more then).
+        // is stale, a "Stale: no phone" badge (the reason matters more then).
         if (three) {
             if (stale) {
-                badge(dc, x, y, fSm, hSm, "STALE: " + s[:why], maxX - x, AMBER);
+                badge(dc, x, y, fSm, hSm, "Stale: " + s[:why], maxX - x, AMBER);
             } else if (s[:updating] as Boolean) {
-                badge(dc, x, y, fSm, hSm, "Updating...", maxX - x, BLUE);
+                badge(dc, x, y, fSm, hSm, "Updating", maxX - x, BLUE);
             } else {
                 var p = s[:p] as String;
                 var sp = p.find(" ");
@@ -70,14 +70,14 @@ class AqiGlanceView extends WatchUi.GlanceView {
             y += hSm;
         }
 
-        // last line: "obs 40m ago · prelim." (with a short badge if there was no room above)
+        // last line: "40m ago · prelim." (with a short badge if there was no room above)
         // AirNow observations must be marked preliminary (data use guidelines).
         var age = (s[:age] as String) + ((s[:prelim] as Boolean) ? " · prelim." : "");
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, fSm, age, Graphics.TEXT_JUSTIFY_LEFT);
         if (!three && (stale || s[:updating] as Boolean)) {
             var bx = x + dc.getTextWidthInPixels(age + " ", fSm);
-            badge(dc, bx, y, fSm, hSm, stale ? "STALE: " + s[:why] : "Updating...", maxX - bx,
+            badge(dc, bx, y, fSm, hSm, stale ? "Stale: " + s[:why] : "Updating", maxX - bx,
                   stale ? AMBER : BLUE);
         }
     }

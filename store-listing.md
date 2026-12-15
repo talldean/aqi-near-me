@@ -33,7 +33,7 @@ PRIVACY
 
 DATA AND CREDITS
 - The primary data is from the US EPA AirNow (https://www.airnow.gov) and the federal, state, local and tribal air quality agencies that report to it. Each reading shows its reporting agency.  AirNow datasets are preliminary: to show fresher data, this uses their data *before* it's fully verified, they may change it later for long-term reporting.
-- The fallback datasource is Open-Meteo (https://open-meteo.com). These are labeled as estimates, and are not asssociated with AirNow.
+- The fallback datasource is Open-Meteo (https://open-meteo.com), under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), using model data from the Copernicus Atmosphere Monitoring Service (CAMS), part of the EU's Copernicus programme. These are labeled as estimates, and are not associated with AirNow.
 - All of this is for information only; it's not for legal, medical, or emergency decisions.
 
 PERMISSIONS NEEDED

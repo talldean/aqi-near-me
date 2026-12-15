@@ -63,7 +63,8 @@ No user data is stored in the app.
 
 ## Data and credits
 - **Air quality data:** U.S. EPA [AirNow](https://www.airnow.gov) and the federal, state, local and tribal agencies that report to it. AirNow data is preliminary: it's shown before it's fully verified, and may change later.
-- **Fallback:** [Open-Meteo](https://open-meteo.com) air quality estimates, from a forecast model, not a monitor.
+- **Fallback:** air quality estimates from [Open-Meteo.com](https://open-meteo.com/), from a forecast model, not a monitor, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The model data is from the [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) (CAMS), part of the EU's Copernicus programme.
+- The data rules the app follows: [AirNow](airnow-data-use-guidelines.md), [Open-Meteo](open-meteo-data-use-guidelines.md).
 - For information only; not for legal, medical or emergency decisions.
 
 ## Developers

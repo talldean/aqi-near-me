@@ -1,6 +1,7 @@
 import Toybox.Activity;
 import Toybox.Application;
 import Toybox.Background;
+import Toybox.Complications;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.Position;
@@ -264,5 +265,64 @@ module Aqi {
             return "Ozone";
         }
         return p;
+    }
+
+    // "40m ago", "3h ago", "2d ago"
+    function ago(s as Number) as String {
+        if (s < 0) { s = 0; }
+        if (s < 3600) { return (s / 60) + "m ago"; }
+        if (s < 172800) { return (s / 3600) + "h ago"; }
+        return (s / 86400) + "d ago";
+    }
+
+    function categoryShort(a as Number) as String {
+        if (a <= 50) { return "Good"; }
+        if (a <= 100) { return "Moderate"; }
+        if (a <= 150) { return "Sensitive Groups"; }
+        if (a <= 200) { return "Unhealthy"; }
+        if (a <= 300) { return "V.Unhealthy"; }
+        return "Hazardous";
+    }
+}
+
+// ---------------------------------------------------------------- complications
+// Three complications that watch faces can show (resources/complications):
+//   0 "AQI"           "93 Moderate"
+//   1 "AQI number"    93, with the EPA category breakpoints as its ranges
+//   2 "AQI updated"   "20m ago": the age of the reading when it was published
+// Keep the ids stable: watch faces store them.
+//
+// Published by the background service after every fetch (whether or not it
+// worked, so the age moves on), and by the foreground when the glance or
+// widget opens. A complication's value is a fixed string: "20m ago" is only
+// redrawn when one of those happens.
+(:background, :glance)
+module Comp {
+    const AQI = 0;
+    const NUMBER = 1;
+    const UPDATED = 2;
+
+    // d: the reading just fetched, or null to republish the stored one.
+    function publish(d as Dictionary or Null) as Void {
+        if (!(Toybox has :Complications)) {
+            return;
+        }
+        if (d == null) {
+            d = Application.Storage.getValue("d");
+            if (!(d instanceof Dictionary)) {
+                return;
+            }
+        }
+        var aqi = d["aqi"];
+        var o = d["o"];
+        if (!(aqi instanceof Number) || !(o instanceof Number)) {
+            return;
+        }
+        try {
+            Complications.updateComplication(AQI, {:value => aqi + " " + Aqi.categoryShort(aqi)});
+            Complications.updateComplication(NUMBER, {:value => aqi});
+            Complications.updateComplication(UPDATED, {:value => Aqi.ago(Time.now().value() - o)});
+        } catch (ex) {
+        }
     }
 }

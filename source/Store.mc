@@ -115,13 +115,13 @@ module Store {
             :aqi => aqi,
             :color => stale ? 0x7A7A7A : color(aqi),
             :cat => category(aqi),
-            :catShort => categoryShort(aqi),
+            :catShort => Aqi.categoryShort(aqi),
             :p => d["p"],
             // ["Ozone 37", "PM2.5 22"]: AirNow areas measuring 2+ pollutants, else null
             :polls => model ? null : pollutantItems(d["ps"]),
             // Open-Meteo has no place names: phone weather location, else coordinates
             :area => d["a"] != null ? d["a"] : (model ? placeOf(d) : null),
-            :age => ago(obsAge),
+            :age => Aqi.ago(obsAge),
             :stale => stale,
             :updating => updating,
             :why => why,
@@ -304,13 +304,6 @@ module Store {
         return e.toString();
     }
 
-    function ago(s as Number) as String {
-        if (s < 0) { s = 0; }
-        if (s < 3600) { return (s / 60) + "m ago"; }
-        if (s < 172800) { return (s / 3600) + "h ago"; }
-        return (s / 86400) + "d ago";
-    }
-
     // EPA AQI breakpoints and official colors (required by AirNow data use guidelines)
     function color(a as Number) as Number {
         if (a <= 50) { return 0x00E400; }
@@ -327,15 +320,6 @@ module Store {
         if (a <= 50) { return "Good"; }
         if (a <= 100) { return "Moderate"; }
         if (a <= 150) { return "Unhealthy (Sens.)"; }
-        if (a <= 200) { return "Unhealthy"; }
-        if (a <= 300) { return "V.Unhealthy"; }
-        return "Hazardous";
-    }
-
-    function categoryShort(a as Number) as String {
-        if (a <= 50) { return "Good"; }
-        if (a <= 100) { return "Moderate"; }
-        if (a <= 150) { return "Sensitive Groups"; }
         if (a <= 200) { return "Unhealthy"; }
         if (a <= 300) { return "V.Unhealthy"; }
         return "Hazardous";

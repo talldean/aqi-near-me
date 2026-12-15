@@ -29,11 +29,13 @@ class AqiApp extends Application.AppBase {
     (:glance)
     function getGlanceView() as [WatchUi.GlanceView] or [WatchUi.GlanceView, WatchUi.GlanceViewDelegate] or Null {
         Sched.onOpen();
+        Comp.publish(null);
         return [new AqiGlanceView()];
     }
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         Sched.onOpen();
+        Comp.publish(null);
         return [new AqiWidgetView(), new AqiWidgetDelegate()];
     }
 

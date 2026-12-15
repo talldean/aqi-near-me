@@ -208,6 +208,8 @@ class AqiServiceDelegate extends System.ServiceDelegate {
             } catch (ex) {
             }
         }
+        // Watch-face complications: the new reading, or the stored one (its age moves on)
+        Comp.publish(d);
         Background.exit({
             "t" => Time.now().value(),
             "e" => err,

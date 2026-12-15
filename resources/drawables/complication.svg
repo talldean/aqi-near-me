@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Three lines of moving air -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round">
+    <path d="M6 16 H30 a5 5 0 1 0 -5 -5"/>
+    <path d="M6 26 H38"/>
+    <path d="M6 36 H28 a5 5 0 1 1 -5 5"/>
+  </g>
+</svg>

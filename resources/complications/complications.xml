@@ -1,0 +1,30 @@
+<resources>
+    <!-- Watch-face complications, published by Comp in source/Shared.mc.
+         Keep the ids stable: watch faces store them. -->
+    <complications>
+        <!-- "93 Moderate" -->
+        <complication id="0" access="public" longLabel="@Strings.CompAqi"
+            shortLabel="@Strings.CompAqiShort" icon="@Drawables.ComplicationIcon" glancePreview="true">
+            <faceIt defaultText="@Strings.CompAqi" />
+        </complication>
+        <!-- 93; the ranges are the EPA category breakpoints -->
+        <complication id="1" access="public" longLabel="@Strings.CompNumber"
+            shortLabel="@Strings.CompAqiShort" icon="@Drawables.ComplicationIcon">
+            <faceIt defaultText="@Strings.CompNumber" />
+            <range>
+                <value>0</value>
+                <value>50</value>
+                <value>100</value>
+                <value>150</value>
+                <value>200</value>
+                <value>300</value>
+                <value>500</value>
+            </range>
+        </complication>
+        <!-- "20m ago" -->
+        <complication id="2" access="public" longLabel="@Strings.CompUpdated"
+            shortLabel="@Strings.CompUpdatedShort" icon="@Drawables.ComplicationIcon">
+            <faceIt defaultText="@Strings.CompUpdated" />
+        </complication>
+    </complications>
+</resources>

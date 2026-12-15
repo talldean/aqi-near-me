@@ -9,4 +9,6 @@
     <bitmap id="AlertUnhealthy" filename="alert_unhealthy.png" scope="background" dithering="none" />
     <bitmap id="AlertVeryUnhealthy" filename="alert_very_unhealthy.png" scope="background" dithering="none" />
     <bitmap id="AlertHazardous" filename="alert_hazardous.png" scope="background" dithering="none" />
+    <!-- Watch-face complication icon: must be an SVG for public complications -->
+    <bitmap id="ComplicationIcon" filename="complication.svg" />
 </resources>

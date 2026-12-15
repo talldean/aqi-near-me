@@ -36,7 +36,9 @@ class AqiApp extends Application.AppBase {
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         Sched.onOpen();
         Comp.publish(null);
-        return [new AqiWidgetView(), new AqiWidgetDelegate()];
+        // Two pages: the reading, then today and tomorrow (DOWN or swipe up)
+        var loop = new WatchUi.ViewLoop(new AqiPages(), {:wrap => false});
+        return [loop, new WatchUi.ViewLoopDelegate(loop)];
     }
 
     function onSettingsChanged() as Void {

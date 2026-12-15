@@ -3,6 +3,7 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.Time;
+import Toybox.Time.Gregorian;
 
 // Foreground-side persistence and the "what should we show" logic.
 //
@@ -16,6 +17,7 @@ import Toybox.Time;
 //   "pq"  epoch a refresh was last requested; it is pending while newer than r.t
 //   "pl"  [name, lat, lon] place name of the last AirNow reading, reused to
 //         name Open-Meteo estimates (which have none) taken nearby
+//   "dm"  [yyyymmdd, aqi]: the highest reading of the day of the newest one (alert day)
 //   "h"   short reading history for the trend arrow, in the order saved:
 //         [[obs epoch, aqi, source "an"|"om", area|null, lat, lon], ...]
 //
@@ -55,6 +57,7 @@ module Store {
             }
             Application.Storage.setValue("d", d);
             addHistory(d);
+            dayMax(d);
             // The background may have found a newer fix than the one the
             // foreground cached; keep "loc" the freshest, or the moved check
             // would compare against an old place and say "moved".
@@ -132,6 +135,105 @@ module Store {
             :credit => model ? "Open-Meteo · estimate" : "AirNow · preliminary",
             :prelim => !model
         };
+    }
+
+    // Keep "dm", the day's highest reading, for the alert-day check.
+    function dayMax(d as Dictionary) as Void {
+        var o = d["o"];
+        var a = d["aqi"];
+        if (!(o instanceof Number) || !(a instanceof Number)) {
+            return;
+        }
+        var day = ymd(new Time.Moment(o));
+        var dm = Application.Storage.getValue("dm");
+        if (!(dm instanceof Array) || dm.size() < 2 || day > (dm[0] as Number)
+                || (day == dm[0] && a > (dm[1] as Number))) {
+            Application.Storage.setValue("dm", [day, a]);
+        }
+    }
+
+    function ymd(m as Time.Moment) as Number {
+        var i = Gregorian.info(m, Time.FORMAT_SHORT);
+        return (i.year as Number) * 10000 + (i.month as Number) * 100 + (i.day as Number);
+    }
+
+    // Is today an alert day, and what do we know about today and tomorrow?
+    // An alert day has any of: a reading today at or above the AQI Alert
+    // level, AirNow's forecast for today at or above it, or an AirNow Action
+    // Day. The level is the alertLevel setting's (orange, else red, also
+    // when alerts are off). Categories are 1 Good to 6 Hazardous, 0 unknown.
+    // Returns null with no data, else:
+    //   :alert (Boolean) :why [Strings: "reading" "forecast" "action"]
+    //   :color pill color: the worst category today, at least the level's
+    //   :worst today's worst category, from readings and the forecast
+    //   :thr the level's category
+    //   :today / :tomorrow AirNow forecast [yyyymmdd, cat, pollutant, aqi|null, actionDay] or null
+    //   :readCat today's worst reading's category
+    function today() as Dictionary or Null {
+        var d = Application.Storage.getValue("d");
+        if (!(d instanceof Dictionary)) {
+            return null;
+        }
+        var thr = Application.Properties.getValue("alertLevel") == 2 ? 3 : 4;
+        var now = Time.now();
+        var t = ymd(now);
+        var tm = ymd(now.add(new Time.Duration(86400)));
+        var ft = null;
+        var fm = null;
+        var fc = d["fc"];
+        if (fc instanceof Array) {
+            for (var i = 0; i < fc.size(); i++) {
+                var e = fc[i];
+                if (e instanceof Array && e.size() >= 2 && e[0] instanceof Number && e[1] instanceof Number) {
+                    if (e[0] == t) {
+                        ft = e;
+                    } else if (e[0] == tm) {
+                        fm = e;
+                    }
+                }
+            }
+        }
+        var rc = 0;
+        var dm = Application.Storage.getValue("dm");
+        if (dm instanceof Array && dm.size() >= 2 && dm[0] == t && dm[1] instanceof Number) {
+            rc = level(dm[1] as Number) + 1;
+        }
+        var fcat = ft != null ? ft[1] as Number : 0;
+        var why = [] as Array<String>;
+        if (rc >= thr) {
+            why.add("reading");
+        }
+        if (fcat >= thr) {
+            why.add("forecast");
+        }
+        if (ft != null && ft.size() >= 5 && ft[4] == 1) {
+            why.add("action");
+        }
+        var worst = rc > fcat ? rc : fcat;
+        return {
+            :alert => why.size() > 0,
+            :why => why,
+            :color => catColor(worst > thr ? worst : thr),
+            :worst => worst,
+            :thr => thr,
+            :today => ft,
+            :tomorrow => fm,
+            :readCat => rc
+        };
+    }
+
+    // EPA color and name of a category, 1 Good to 6 Hazardous
+    function catColor(c as Number) as Number {
+        return color([25, 25, 75, 125, 175, 250, 400][c < 0 ? 0 : (c > 6 ? 6 : c)]);
+    }
+
+    function catName(c as Number) as String {
+        return category([25, 25, 75, 125, 175, 250, 400][c < 0 ? 0 : (c > 6 ? 6 : c)]);
+    }
+
+    // Text color on a pill: white on the dark purple and maroon, else black
+    function ink(bg as Number) as Number {
+        return bg == 0x8F3F97 || bg == 0x7E0023 ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
     }
 
     // Add the reading to "h". One entry per observation time and source:

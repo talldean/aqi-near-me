@@ -33,6 +33,7 @@ class AqiGlanceView extends WatchUi.GlanceView {
 
         var color = s[:color] as Number;
         var stale = s[:stale] as Boolean;
+        var al = Store.today();  // "Alert day" pill in place of line 2
 
         // category color bar on the left edge
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
@@ -50,12 +51,15 @@ class AqiGlanceView extends WatchUi.GlanceView {
         y += hBig;
 
         // line 2: "PM2.5 · Seattle" — or, when the data
-        // is stale, a "Stale: no phone" badge (the reason matters more then).
+        // is stale, a "Stale: no phone" badge (the reason matters more then),
+        // or on an alert day (Store.today) an "Alert day" pill in the alert's color.
         if (three) {
             if (stale) {
                 badge(dc, x, y, fSm, hSm, "Stale: " + s[:why], maxX - x, AMBER);
             } else if (s[:updating] as Boolean) {
                 badge(dc, x, y, fSm, hSm, "Updating", maxX - x, BLUE);
+            } else if (al != null && al[:alert] as Boolean) {
+                badge(dc, x, y, fSm, hSm, "Alert day", maxX - x, al[:color] as Number);
             } else {
                 var p = s[:p] as String;
                 var sp = p.find(" ");
@@ -80,6 +84,9 @@ class AqiGlanceView extends WatchUi.GlanceView {
             var bx = x + dc.getTextWidthInPixels(age + " ", fSm);
             badge(dc, bx, y, fSm, hSm, stale ? "Stale: " + s[:why] : "Updating", maxX - bx,
                   stale ? AMBER : BLUE);
+        } else if (!three && al != null && al[:alert] as Boolean) {
+            var bx = x + dc.getTextWidthInPixels(age + " ", fSm);
+            badge(dc, bx, y, fSm, hSm, "Alert day", maxX - bx, al[:color] as Number);
         }
     }
 
@@ -90,7 +97,7 @@ class AqiGlanceView extends WatchUi.GlanceView {
         var bw = dc.getTextWidthInPixels(txt, f) + 8;
         dc.setColor(bg, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(bx, y + 1, bw, hf - 2, 4);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Store.ink(bg), Graphics.COLOR_TRANSPARENT);
         dc.drawText(bx + 4, y, f, txt, Graphics.TEXT_JUSTIFY_LEFT);
     }
 }

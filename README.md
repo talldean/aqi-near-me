@@ -20,6 +20,8 @@ Shows the current US Air Quality Index (AQI) near you on your Garmin watch, as a
 - **How old it is:** for example "40m ago". AirNow readings are marked "preliminary"; Open-Meteo readings are marked "estimate".
 - **Who reported it:** the full view names the air quality agency behind each AirNow reading.
 - **Which way it's heading:** the full view shows a small arrow next to the number when the AQI has risen or fallen a lot in the last 2 to 3 hours (20 points or more, or into another category). No arrow means it's steady, or there isn't an earlier reading to compare yet. ([Demo screenshots](screenshots/trend-demo/README.md).)
+- **Alert days:** when today's AirNow forecast or a reading today reaches your AQI Alert level, or AirNow calls an Action Day, the glance shows an **Alert day** pill and the full view an **Alert day ▼** pill.
+- **Today and tomorrow:** press DOWN (or swipe up) in the full view for a second page: today's worst category, AirNow's forecast pollutant and AQI, today's highest reading so far, Action Days, whether an AQI Alert went out, tomorrow's forecast, and the EPA's health advice for today. The dots on the right edge show there's a second page. ([Screenshots](screenshots/alert-day/README.md).)
 
 ## Updates
 - The app refreshes about once an hour. When you open it after moving more than about 25 miles, it refreshes right away.

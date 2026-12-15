@@ -23,6 +23,7 @@ import Toybox.UserProfile;
 //   "sp"  true while an orange alert is owed (only with alertLevel at orange)
 //   "bo"  true while an "Air is better" notice is owed (an alert went out)
 //   "bt"  epoch of the first reading of the current run below the alert level, or 0
+//   "al"  epoch the last alert went out (the second screen says "AQI Alert sent 2:10 PM")
 //
 // "Air is better" (betterNotice, off by default): after an alert, a notice once
 // the reading is below the alert level and the air should stay that way:
@@ -91,6 +92,7 @@ module Alert {
                 :body => (place != null ? place + "\n" : "") + src,
                 :dismissPrevious => true
             });
+            Application.Storage.setValue("al", now);  // shown on the second screen
             if (aqi >= RED) {
                 clear("ap");
             }

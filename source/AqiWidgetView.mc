@@ -120,7 +120,16 @@ class AqiWidgetView extends WatchUi.View {
         // preliminary) or "Open-Meteo · estimate"
         dc.drawText(cx, cy, f, Store.fit(dc, s[:credit] as String, f, chord(w, h, cy) - 16), ctr);
 
-        // "Stale: <reason>" (amber) or the softer "Updating" (blue)
+        // page dots on the right edge: there's a second page (DOWN)
+        var al = Store.today();
+        var alert = al != null && al[:alert] as Boolean;
+        Draw.dots(dc, 0, alert ? al[:color] as Number : null);
+
+        // "Stale: <reason>" (amber) or the softer "Updating" (blue); else, on
+        // an alert day, "Alert day" and a down arrow, in the alert's color
+        if (!stale && !(s[:updating] as Boolean) && alert) {
+            Draw.pill(dc, cx, by, "Alert day", al[:color] as Number, true);
+        }
         if (stale || s[:updating] as Boolean) {
             var txt = Store.fit(dc, stale ? "Stale: " + s[:why] : "Updating", f, chord(w, h, by) - 24);
             var bw = dc.getTextWidthInPixels(txt, f) + 16;

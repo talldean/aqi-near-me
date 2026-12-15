@@ -15,14 +15,18 @@ for (const a of areas) {
   if (!(Number.isInteger(a[3]) && a[3] >= 0 && a[5] > 1.7e9 && a[6])) throw new Error("bad row " + JSON.stringify(a));
 }
 console.log("sample:", JSON.stringify(areas.find(a => a[0] === "Pittsburgh") || areas[0]));
-let withFc = 0, two = 0;
+let withFc = 0, two = 0, actionDays = 0;
 for (const a of areas) {
   if (!Array.isArray(a[7])) throw new Error("no forecast field " + JSON.stringify(a));
-  for (const [d, c] of a[7]) if (!(d > 20200101 && c >= 1 && c <= 6)) throw new Error("bad forecast " + JSON.stringify(a));
+  for (const [d, c, p, n, act] of a[7]) {
+    if (!(d > 20200101 && c >= 1 && c <= 6 && typeof p === "string" && p && (n === null || Number.isInteger(n))
+          && (act === 0 || act === 1))) throw new Error("bad forecast " + JSON.stringify(a));
+    if (act) actionDays++;
+  }
   if (a[7].length) withFc++;
   if (a[7].length === 2) two++;
 }
-console.log(`forecasts: ${withFc} areas have one, ${two} have today and tomorrow`);
+console.log(`forecasts: ${withFc} areas have one, ${two} have today and tomorrow, ${actionDays} Action Days`);
 const byCount = {};
 for (const a of areas) {
   const ps = a[8];

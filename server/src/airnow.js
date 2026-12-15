@@ -70,9 +70,12 @@ function obsTime(date, time, tz) {
 // pollutant with the highest AQI, as the watch did with the AirNow API. The AQI
 // is passed on exactly as received.
 // Also the area's forecasts (DataType "F"): for each day, the worst category
-// of any pollutant. A forecast is for a whole day, with no time of day.
+// of any pollutant, that pollutant and its forecast AQI (AirNow gives a number
+// for about 6 in 10; else null), and whether any of the area's forecasts that
+// day is an Action Day. A forecast is for a whole day, with no time of day.
 // Returns [[name, lat, lon, aqi, pollutant, observedEpoch, agency, forecast], ...]
-// where forecast is [[yyyymmdd, category 1-6], ...] for the day of the
+// where forecast is [[yyyymmdd, category 1-6, pollutant, aqi|null, actionDay 0|1], ...]
+// (watches before the alert-day screen read only the first two) for the day of the
 // observation and the day after, when AirNow has them (else fewer, or []),
 // and pollutants is every pollutant's current AQI for the area,
 // [[pollutant, aqi], ...], highest first (the shown one first on a tie),
@@ -91,7 +94,13 @@ export function parse(text) {
       const k = f[7] + "|" + f[8];
       let days = fc.get(k);
       if (!days) fc.set(k, days = new Map());
-      if (!(days.get(d) >= c)) days.set(d, c);
+      const act = /^y/i.test(f[14].trim());
+      const cur = days.get(d);
+      if (!cur || c > cur[0]) {
+        days.set(d, [c, f[11], /^\d+$/.test(f[12]) ? Number(f[12]) : null, act || (cur ? cur[3] : false)]);
+      } else if (act) {
+        cur[3] = true;
+      }
       continue;
     }
     if (f[5] !== "O") continue;
@@ -115,7 +124,8 @@ export function parse(text) {
     const out = [];
     if (days && r[7] !== null) {
       for (const d of [...days.keys()].sort()) {
-        if (d >= r[7] && out.length < 2) out.push([d, days.get(d)]);
+        const v = days.get(d);
+        if (d >= r[7] && out.length < 2) out.push([d, v[0], v[1], v[2], v[3] ? 1 : 0]);
       }
     }
     return [r[0], r[1], r[2], r[3], r[4], r[5], r[6], out, ps];

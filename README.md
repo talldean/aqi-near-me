@@ -64,7 +64,7 @@ To use one with a watch face that takes Connect IQ complications (such as Glance
 ## Privacy
 To get readings from AirNow, the app sends only a rough area, about 14 miles across, to the app's server, and picks the nearest reporting area from there. If the Open-Meteo estimate is used, by default your location is sent to Open-Meteo to fetch it, but no other data is added to the request. With **Open-Meteo estimate** set to **Never send my location to a third party**, the estimate comes through the app's server too, for the same rough area, and your location never leaves the watch.  
 
-No user data is stored in the app.
+The app keeps only a little data, in its own storage on the watch: the latest reading, your last location and place name, up to 8 recent readings (for the trend arrow), today's highest reading, and when alerts went out. Each is overwritten as new data comes in, so it never grows, and none of it is sent anywhere else. Uninstalling the app deletes it. The app keeps no logs.
 
 ## Data and credits
 - **Air quality data:** U.S. EPA [AirNow](https://www.airnow.gov) and the federal, state, local and tribal agencies that report to it. AirNow data is preliminary: it's shown before it's fully verified, and may change later.

@@ -104,7 +104,9 @@ module Alert {
                        : (aqi > 200 ? Rez.Drawables.AlertVeryUnhealthy
                        : (aqi > 150 ? Rez.Drawables.AlertUnhealthy : Rez.Drawables.AlertSensitive)),
                 :body => (place != null ? place + "\n" : "") + src,
-                :dismissPrevious => true
+                :data => 1,  // opening it starts the app on the second page
+            :actions => [{:label => "Details", :data => 1}],
+            :dismissPrevious => true
             });
             Application.Storage.setValue("al", now);  // shown on the second screen
             if (aqi >= RED) {
@@ -182,6 +184,8 @@ module Alert {
                    : (c == 4 ? Rez.Drawables.AlertUnhealthy : Rez.Drawables.AlertSensitive)),
             :body => "Forecast " + cn + (p != null ? " · " + p : "") + (n != null ? " " + n : "")
                     + "\n" + (place != null ? place + "\n" : "") + "AirNow forecast",
+            :data => 1,  // opening it starts the app on the second page
+            :actions => [{:label => "Details", :data => 1}],
             :dismissPrevious => true
         });
         Application.Storage.setValue("fw", [tomorrow, c]);
@@ -234,6 +238,8 @@ module Alert {
             :icon => aqi > 100 ? Rez.Drawables.AlertSensitive
                    : (aqi > 50 ? Rez.Drawables.AlertModerate : Rez.Drawables.AlertGood),
             :body => cat + "\n" + (place != null ? place + "\n" : "") + src,
+            :data => 1,  // opening it starts the app on the second page
+            :actions => [{:label => "Details", :data => 1}],
             :dismissPrevious => true
         });
         clear("bo");

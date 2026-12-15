@@ -25,7 +25,7 @@ class AqiPages extends WatchUi.ViewLoopFactory {
 
 // Second page: today and tomorrow. AirNow's forecast for each day (worst
 // category, its pollutant, the forecast AQI when AirNow gives one), an
-// Action Day, why today is an alert day, whether an AQI Alert went out, and
+// Action Day, today's highest reading, whether an AQI Alert went out, and
 // EPA's health guidance for today's worst category.
 class AqiDetailView extends WatchUi.View {
 
@@ -53,7 +53,7 @@ class AqiDetailView extends WatchUi.View {
             Draw.dots(dc, 1, null);
             return;
         }
-        var alert = al[:alert] as Boolean;
+        var act = al[:action] as Boolean;
         var ft = al[:today];
         var fm = al[:tomorrow];
         var model = s[:model] as Boolean;
@@ -85,8 +85,8 @@ class AqiDetailView extends WatchUi.View {
             dc.drawText(cx, y, f, sent, ctr);
             y += hx;
         }
-        if (ft != null && (ft as Array).size() >= 5 && (ft as Array)[4] == 1) {
-            Draw.pill(dc, cx, y, "Action Day", al[:color] as Number, false);
+        if (act) {
+            Draw.pill(dc, cx, y, "Action Day", al[:actColor] as Number, false);
             y += hx;
         }
 
@@ -103,9 +103,9 @@ class AqiDetailView extends WatchUi.View {
             var e = fm as Array;
             var c = e[1] as Number;
             tc = Store.catColor(c);
-            var act = e.size() >= 5 && e[4] == 1 ? " · Action Day" : "";
+            var tact = e.size() >= 5 && e[4] == 1 ? " · Action Day" : "";
             var name = Store.catName(c);
-            var opts = [name + forecastDetail(e) + act, name + forecastDetail(e), name + act,
+            var opts = [name + forecastDetail(e) + tact, name + forecastDetail(e), name + tact,
                         name + (e.size() >= 3 && e[2] instanceof String ? " · " + Aqi.pollutantLabel(e[2]) : ""), name];
             t = name;
             for (var i = 0; i < opts.size(); i++) {
@@ -130,7 +130,7 @@ class AqiDetailView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         Draw.wrap(dc, guidance(worst), f, y, h * 93 / 100);
 
-        Draw.dots(dc, 1, alert ? al[:color] as Number : null);
+        Draw.dots(dc, 1, act ? al[:actColor] as Number : null);
     }
 
     // "Forecast: Ozone 162", "Forecast: Ozone", "No AirNow forecast today"
@@ -196,7 +196,7 @@ class AqiDetailView extends WatchUi.View {
 // Drawing helpers shared by the two pages.
 module Draw {
     // Page dots on the right edge, one per page, the current one filled.
-    // `alertColor`: the second page's dot takes it on an alert day.
+    // `alertColor`: the second page's dot takes it on an Action Day.
     function dots(dc as Graphics.Dc, page as Number, alertColor as Number or Null) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();

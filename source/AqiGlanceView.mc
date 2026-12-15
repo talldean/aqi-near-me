@@ -33,7 +33,7 @@ class AqiGlanceView extends WatchUi.GlanceView {
 
         var color = s[:color] as Number;
         var stale = s[:stale] as Boolean;
-        var al = Store.today();  // "Alert day" pill in place of line 2
+        var al = Store.today();  // "Action Day" pill in place of line 2
 
         // category color bar on the left edge
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
@@ -52,14 +52,14 @@ class AqiGlanceView extends WatchUi.GlanceView {
 
         // line 2: "PM2.5 · Seattle" — or, when the data
         // is stale, a "Stale: no phone" badge (the reason matters more then),
-        // or on an alert day (Store.today) an "Alert day" pill in the alert's color.
+        // or on an AirNow Action Day an "Action Day" pill in the forecast's color.
         if (three) {
             if (stale) {
                 badge(dc, x, y, fSm, hSm, "Stale: " + s[:why], maxX - x, AMBER);
             } else if (s[:updating] as Boolean) {
                 badge(dc, x, y, fSm, hSm, "Updating", maxX - x, BLUE);
-            } else if (al != null && al[:alert] as Boolean) {
-                badge(dc, x, y, fSm, hSm, "Alert day", maxX - x, al[:color] as Number);
+            } else if (al != null && al[:action] as Boolean) {
+                badge(dc, x, y, fSm, hSm, "Action Day", maxX - x, al[:actColor] as Number);
             } else {
                 var p = s[:p] as String;
                 var sp = p.find(" ");
@@ -84,9 +84,9 @@ class AqiGlanceView extends WatchUi.GlanceView {
             var bx = x + dc.getTextWidthInPixels(age + " ", fSm);
             badge(dc, bx, y, fSm, hSm, stale ? "Stale: " + s[:why] : "Updating", maxX - bx,
                   stale ? AMBER : BLUE);
-        } else if (!three && al != null && al[:alert] as Boolean) {
+        } else if (!three && al != null && al[:action] as Boolean) {
             var bx = x + dc.getTextWidthInPixels(age + " ", fSm);
-            badge(dc, bx, y, fSm, hSm, "Alert day", maxX - bx, al[:color] as Number);
+            badge(dc, bx, y, fSm, hSm, "Action Day", maxX - bx, al[:actColor] as Number);
         }
     }
 

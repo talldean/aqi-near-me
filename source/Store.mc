@@ -17,7 +17,7 @@ import Toybox.Time.Gregorian;
 //   "pq"  epoch a refresh was last requested; it is pending while newer than r.t
 //   "pl"  [name, lat, lon] place name of the last AirNow reading, reused to
 //         name Open-Meteo estimates (which have none) taken nearby
-//   "dm"  [yyyymmdd, aqi]: the highest reading of the day of the newest one (alert day)
+//   "dm"  [yyyymmdd, aqi]: the highest reading of the day of the newest one (second page)
 //   "h"   short reading history for the trend arrow, in the order saved:
 //         [[obs epoch, aqi, source "an"|"om", area|null, lat, lon], ...]
 //
@@ -137,7 +137,7 @@ module Store {
         };
     }
 
-    // Keep "dm", the day's highest reading, for the alert-day check.
+    // Keep "dm", the day's highest reading, for the second page and the forecast alert.
     function dayMax(d as Dictionary) as Void {
         var o = d["o"];
         var a = d["aqi"];
@@ -157,14 +157,11 @@ module Store {
         return (i.year as Number) * 10000 + (i.month as Number) * 100 + (i.day as Number);
     }
 
-    // Is today an alert day, and what do we know about today and tomorrow?
-    // An alert day has any of: a reading today at or above the AQI Alert
-    // level, AirNow's forecast for today at or above it, or an AirNow Action
-    // Day. The level is the alertLevel setting's (orange, else red, also
-    // when alerts are off). Categories are 1 Good to 6 Hazardous, 0 unknown.
-    // Returns null with no data, else:
-    //   :alert (Boolean) :why [Strings: "reading" "forecast" "action"]
-    //   :color pill color: the worst category today, at least the level's
+    // What do we know about today and tomorrow? Is today an AirNow Action
+    // Day (the local agency's call, passed on as received)? Categories are
+    // 1 Good to 6 Hazardous, 0 unknown. Returns null with no data, else:
+    //   :action (Boolean) today is an Action Day in AirNow's forecast
+    //   :actColor the Action Day pill's color: today's forecast category
     //   :worst today's worst category, from readings and the forecast
     //   :thr the level's category
     //   :today / :tomorrow AirNow forecast [yyyymmdd, cat, pollutant, aqi|null, actionDay] or null
@@ -199,21 +196,11 @@ module Store {
             rc = level(dm[1] as Number) + 1;
         }
         var fcat = ft != null ? ft[1] as Number : 0;
-        var why = [] as Array<String>;
-        if (rc >= thr) {
-            why.add("reading");
-        }
-        if (fcat >= thr) {
-            why.add("forecast");
-        }
-        if (ft != null && ft.size() >= 5 && ft[4] == 1) {
-            why.add("action");
-        }
+        var act = ft != null && ft.size() >= 5 && ft[4] == 1;
         var worst = rc > fcat ? rc : fcat;
         return {
-            :alert => why.size() > 0,
-            :why => why,
-            :color => catColor(worst > thr ? worst : thr),
+            :action => act,
+            :actColor => catColor(fcat > 0 ? fcat : worst),
             :worst => worst,
             :thr => thr,
             :today => ft,

@@ -122,7 +122,7 @@ module Alert {
     }
 
     // Forecast alert (forecastAlert, on by default): AirNow's forecast says
-    // tomorrow reaches the alert level and today isn't an alert day (no
+    // tomorrow reaches the alert level and today wasn't already bad (no
     // reading or forecast at the level today, no Action Day). Once per
     // forecast day ("fw" = [that day, its category]); never on a day an
     // alert already went out; held during sleep. True when it went out.
@@ -151,7 +151,7 @@ module Alert {
         if (fm == null || (fm[1] as Number) < thr) {
             return false;
         }
-        // today an alert day? then the day's own alert covers it
+        // today already bad (a reading or forecast at the level, an Action Day)? then the day's own alert covers it
         if (cat6(aqi) >= thr || (ft != null && ((ft[1] as Number) >= thr || (ft.size() >= 5 && ft[4] == 1)))) {
             return false;
         }

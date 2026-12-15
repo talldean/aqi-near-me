@@ -122,13 +122,13 @@ class AqiWidgetView extends WatchUi.View {
 
         // page dots on the right edge: there's a second page (DOWN)
         var al = Store.today();
-        var alert = al != null && al[:alert] as Boolean;
-        Draw.dots(dc, 0, alert ? al[:color] as Number : null);
+        var act = al != null && al[:action] as Boolean;
+        Draw.dots(dc, 0, act ? al[:actColor] as Number : null);
 
         // "Stale: <reason>" (amber) or the softer "Updating" (blue); else, on
-        // an alert day, "Alert day" and a down arrow, in the alert's color
-        if (!stale && !(s[:updating] as Boolean) && alert) {
-            Draw.pill(dc, cx, by, "Alert day", al[:color] as Number, true);
+        // an AirNow Action Day, "Action Day" and a down arrow, in the forecast's color
+        if (!stale && !(s[:updating] as Boolean) && act) {
+            Draw.pill(dc, cx, by, "Action Day", al[:actColor] as Number, true);
         }
         if (stale || s[:updating] as Boolean) {
             var txt = Store.fit(dc, stale ? "Stale: " + s[:why] : "Updating", f, chord(w, h, by) - 24);

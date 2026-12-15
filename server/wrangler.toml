@@ -12,3 +12,11 @@ crons = ["13,28,43,58 * * * *"]
 [[kv_namespaces]]
 binding = "AQ"
 id = "cfa5186407194e1cb893d67a769781f0"
+
+# Open-Meteo estimates by grid cell (src/om.js). Free plan: 100,000 rows
+# written a day. Create with `npx wrangler d1 create aqi-near-me` and put
+# the database_id it prints here.
+[[d1_databases]]
+binding = "DB"
+database_name = "aqi-near-me"
+database_id = "TODO"

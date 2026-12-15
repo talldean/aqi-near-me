@@ -29,7 +29,7 @@ WHAT YOU SEE
 
 PRIVACY
 - Your location stays on your watch. To get readings, the app sends only a rough area, about 14 miles across, to the app's server, and picks the nearest station itself. No account, no API key, no tracking, no ads.
-- If AirNow isn't available, the Open-Meteo estimate is requested for your location directly from Open-Meteo.
+- If AirNow isn't available, the Open-Meteo estimate is requested for your location directly from Open-Meteo. Or choose "Never send my location to a third party" in the settings: the estimate then comes through the app's server too, for the same rough area, and your location never leaves your watch.
 
 DATA AND CREDITS
 - The primary data is from the US EPA AirNow (https://www.airnow.gov) and the federal, state, local and tribal air quality agencies that report to it. Each reading shows its reporting agency.  AirNow datasets are preliminary: to show fresher data, this uses their data *before* it's fully verified, they may change it later for long-term reporting.

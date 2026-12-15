@@ -11,6 +11,7 @@
 // values are passed on as received. See ../airnow-data-use-guidelines.md.
 
 import { FILE_URL, parse, cell, actionDays } from "./airnow.js";
+import { estimate } from "./om.js";
 
 const UA = "aqi-near-me/1 (Garmin Connect IQ app; https://github.com/talldean/aqi-near-me)";
 let mem = null; // { at, data }: this instance's copy of KV, kept a few minutes
@@ -33,12 +34,20 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === "/") {
       return new Response("AQI Near Me server. Air quality data: U.S. EPA AirNow (https://www.airnow.gov) " +
-        "and the agencies that report to it. AirNow data are preliminary.\n", { headers: { "content-type": "text/plain" } });
+        "and the agencies that report to it. AirNow data are preliminary.\n" +
+        "Estimates: Open-Meteo.com (CC BY 4.0), model data from the Copernicus Atmosphere Monitoring Service (CAMS).\n",
+        { headers: { "content-type": "text/plain" } });
     }
-    if (url.pathname !== "/v1/cell" || req.method !== "GET") return json({ e: "notfound" }, 404);
+    const om = url.pathname === "/v1/om";
+    if ((url.pathname !== "/v1/cell" && !om) || req.method !== "GET") return json({ e: "notfound" }, 404);
     const y = Number(url.searchParams.get("y")), x = Number(url.searchParams.get("x"));
     if (!Number.isInteger(y) || !Number.isInteger(x) || Math.abs(y) > 450 || Math.abs(x) > 720) {
       return json({ e: "badcell" }, 400);
+    }
+    if (om) {
+      // Open-Meteo estimate for the cell, through this server (see om.js)
+      const r = await estimate(env.DB, y, x, Math.floor(Date.now() / 1000));
+      return r.e ? json(r, r.e === "noest" ? 200 : 503) : json(r, 200, 300);
     }
     const data = await areas(env);
     if (!data) return json({ e: "nodata" }, 503);

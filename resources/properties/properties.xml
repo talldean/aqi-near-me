@@ -1,6 +1,11 @@
 <properties>
     <!-- When AirNow can't be used, fall back to Open-Meteo (no key), labeled "estimate". -->
     <property id="useFallback" type="boolean">true</property>
+    <!-- How the Open-Meteo estimate is fetched. 0 fresher data: the watch asks Open-Meteo
+         for its own location (the default). 1 never send my location to a third party:
+         the watch asks this app's server for its grid cell, and the server asks Open-Meteo
+         for the cell's center (server/src/om.js). -->
+    <property id="estimateVia" type="number">0</property>
     <!-- Full-screen "AQI Alert" when the air first turns this bad in a day; never during sleep.
          0 off, 1 Unhealthy (red, 151+) or worse, 2 Unhealthy for Sensitive Groups (orange, 101+) or worse. -->
     <property id="alertLevel" type="number">1</property>

@@ -43,6 +43,9 @@ When a reading can't be refreshed, you'll see why:
 ## Settings
 In the Connect IQ app (or Garmin Connect) on your phone:
 - **Use Open-Meteo estimate** (on by default): when AirNow can't be used, show an Open-Meteo estimate instead. In Canada and Mexico this is the only source.
+- **Open-Meteo estimate** (a choice), how the estimate is fetched:
+  - **Fresher data (sends your location to Open-Meteo)**, the default: the watch asks Open-Meteo for its own location, through your phone.
+  - **Never send my location to a third party:** the watch asks only this app's server, for its rough area (about 14 miles across), as it does for AirNow. The server asks Open-Meteo for the middle of that area and keeps the forecast for up to 6 hours, so the estimate is for a point up to about 10 miles away and can be a few hours older. Open-Meteo never sees your location or your phone's address.
 - **AQI Alert**: a full-screen alert when the air turns bad. Choose **Off**, **Unhealthy (red) or worse** (151+, the default), or **Sensitive Groups (orange) or worse** (101+), for people with asthma, heart or lung conditions, children and older adults. One alert per bad-air episode (with the orange choice, orange air that then turns red alerts again), and never while you sleep: it waits for your Garmin sleep schedule, Sleep Mode and Do Not Disturb.
 - **Forecast alert: warn the day before** (on by default): an alert the day before when AirNow's forecast says tomorrow will reach your AQI Alert level and today didn't, such as "Tomorrow: Unhealthy 162". At most one alert a day, and never while you sleep. If you were warned, there's no second alert when that day comes, unless the air turns worse than the forecast said. Off when the AQI Alert is off.
 - **Air is better notice, after an AQI Alert** (off by default): a notice once the air is below your alert level again and AirNow's forecast says it should stay that way, so a short dip doesn't count. Where there's no forecast, it waits for 3 hours of better readings. Like the alert, it vibrates and waits until you're awake.
@@ -57,7 +60,7 @@ AQI Near Me publishes four **complications** that watch faces can show (on watch
 To use one with a watch face that takes Connect IQ complications (such as Glance Ultra): in the watch face's customize menu, choose a field and pick the AQI Near Me complication.
 
 ## Privacy
-To get readings from AirNow, the app sends only a rough area, about ten miles across, to the app's server, and picks the nearest reporting area from there. If the Open-Meteo estimate is used, your location is sent to Open-Meteo to fetch it, but no other data is added to the request.  
+To get readings from AirNow, the app sends only a rough area, about 14 miles across, to the app's server, and picks the nearest reporting area from there. If the Open-Meteo estimate is used, by default your location is sent to Open-Meteo to fetch it, but no other data is added to the request. With **Open-Meteo estimate** set to **Never send my location to a third party**, the estimate comes through the app's server too, for the same rough area, and your location never leaves the watch.  
 
 No user data is stored in the app.
 

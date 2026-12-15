@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node test/test.mjs",
     "dev": "wrangler dev --test-scheduled",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test:om": "node test/om.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.173.1"

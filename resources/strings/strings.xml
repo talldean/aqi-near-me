@@ -1,6 +1,9 @@
 <strings>
     <string id="AppName">AQI Near Me</string>
     <string id="FallbackTitle">Use Open-Meteo estimate if AirNow unavailable</string>
+    <string id="ViaTitle">Open-Meteo estimate</string>
+    <string id="ViaDirect">Fresher data (sends your location to Open-Meteo)</string>
+    <string id="ViaServer">Never send my location to a third party</string>
     <string id="AlertTitle">AQI Alert</string>
     <string id="AlertOff">Off</string>
     <string id="AlertRed">Unhealthy (red) or worse</string>

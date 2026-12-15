@@ -26,7 +26,7 @@ The app's fallback estimate comes from the Open-Meteo Air Quality API, which ser
 
 ## How AQI Near Me complies
 - **Non-commercial:** the app is free, with no ads, subscriptions or accounts.
-- **Rate limits:** each watch fetches about once an hour (24 calls a day), through its own phone, so each user's IP address stays far below the limits.
+- **Rate limits:** by default each watch fetches about once an hour (24 calls a day), through its own phone, so each user's IP address stays far below the limits. With "Never send my location to a third party", the app's server (one Cloudflare account, so one shared limit) asks Open-Meteo instead: once per grid cell per 6 hours (at most 4 calls a cell a day, twice that when the global model is asked after a 0), and it stops at 8,000 fetches a day, below the 10,000 limit (server/src/om.js).
 - **Credit on the watch:** Open-Meteo readings show `Open-Meteo · estimate` (the glance: `· estimate`). A watch can't show links, and there's no room for the full credit there.
 - **Full credit:** in the README ("Data and credits") and the store listing ("DATA AND CREDITS"): Open-Meteo with its link, the CC BY 4.0 licence with its link, and CAMS / the Copernicus programme.
 - **Changes to the data:** none to the values. The app shows `us_aqi` and `pm2_5` as received (PM2.5 rounded to whole µg/m³); one watch-face complication shortens the label to `PM2.5`. A reading of exactly 0 is treated as a model outage and the app asks the global model instead (`domains=cams_global`); see DEVELOPMENT.md.

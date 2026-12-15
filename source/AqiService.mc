@@ -24,6 +24,8 @@ module Server {
     // The AQI Near Me server (server/ in this repo): AirNow's current readings,
     // by grid cell. No API key. See server/README.md.
     const URL = "https://aqi-near-me.aqi-near-me-server.workers.dev/v1/cell";
+    // The Open-Meteo estimate by grid cell, for "never send my location to a third party".
+    const OM_URL = "https://aqi-near-me.aqi-near-me-server.workers.dev/v1/om";
     // Grid cell, about 14 miles a side. Must match server/src/airnow.js.
     const CELL_LAT = 0.2;
     const CELL_LON = 0.25;
@@ -144,10 +146,54 @@ class AqiServiceDelegate extends System.ServiceDelegate {
         if (fb == true && !reason.equals("nophone")) {
             _warn = reason;
             _warnCode = code;
-            openMeteo();
+            if (Application.Properties.getValue("estimateVia") == 1) {
+                viaServer();
+            } else {
+                openMeteo();
+            }
             return;
         }
         finish(reason, code, null);
+    }
+
+    // "Never send my location to a third party": the estimate for the grid
+    // cell, through this app's server (server/src/om.js). Only the cell
+    // leaves the watch, as for AirNow.
+    hidden function viaServer() as Void {
+        Communications.makeWebRequest(
+            Server.OM_URL,
+            {
+                "y" => Math.floor(_lat / Server.CELL_LAT).toNumber(),
+                "x" => Math.floor(_lon / Server.CELL_LON).toNumber()
+            },
+            {
+                :method => Communications.HTTP_REQUEST_METHOD_GET,
+                :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+            },
+            method(:onServerOm)
+        );
+    }
+
+    // {"t": epoch of the hour, "aqi": 47, "pm": 4.9}, or {"e": "noest"} (HTTP 200)
+    function onServerOm(code as Number, data as Dictionary or String or ByteArray or PersistedContent.Iterator or Null) as Void {
+        if (code == 200 && data instanceof Dictionary && "noest".equals(data["e"])
+                && "outside".equals(_warn)) {
+            finish("noest", code, null);
+            return;
+        }
+        if (code != 200 || !(data instanceof Dictionary) || !(data["aqi"] instanceof Number)
+                || !(data["t"] instanceof Number)) {
+            omFailed(code);
+            return;
+        }
+        var pm = data["pm"];
+        finish(null, code, {
+            "aqi" => data["aqi"],
+            "p" => pm == null ? "PM2.5" : "PM2.5 " + pm.toFloat().format("%.0f") + "ug",
+            "a" => Loc.place(_lat, _lon),
+            "o" => data["t"],
+            "s" => "om"
+        });
     }
 
     // Open-Meteo picks its best model for the place ("auto"); after a reading

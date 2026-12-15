@@ -14,7 +14,7 @@ Shows the current US Air Quality Index (AQI) near you on your Garmin watch, as a
 
 ## Get it
 - **Garmin Connect IQ store:** submitted, and in Garmin's review.
-- **Supported watches:** 70 round Garmin watches with Connect IQ 5.0 or newer, including Forerunner 165/170/255/265/570/955/965/970, fēnix 7/8/9 and fēnix E, epix (Gen 2) and epix Pro, Enduro 3/4, Venu 2/3/4, vívoactive 5/6, Instinct 3 AMOLED, MARQ (Gen 2/3), Approach, Descent and D2 models. Venu 2 / 2S / 2 Plus and D2 Air X10 get everything but the AQI Alert, which needs Connect IQ 5.1.
+- **Supported watches:** 73 Garmin watches with Connect IQ 5.0 or newer, including Forerunner 165/170/255/265/570/955/965/970, fēnix 7/8/9 and fēnix E, epix (Gen 2) and epix Pro, Enduro 3/4, Venu 2/3/4, Venu Sq 2 and Venu X1, vívoactive 5/6, Instinct 3 AMOLED, MARQ (Gen 2/3), Approach, Descent and D2 models. Venu 2 / 2S / 2 Plus, Venu Sq 2 and D2 Air X10 get everything but the AQI Alert, which needs Connect IQ 5.1.
 
 ## What you see
 - **The AQI number,** colored in the six official US EPA categories: Good, Moderate, Unhealthy for Sensitive Groups, Unhealthy, Very Unhealthy and Hazardous. The glance shortens "Unhealthy for Sensitive Groups" to "Sensitive Groups".

@@ -33,11 +33,16 @@ class AqiWidgetView extends WatchUi.View {
         var color = s[:color] as Number;
         var stale = s[:stale] as Boolean;
 
-        // category-colored arc across the top of the bezel
-        dc.setPenWidth(h / 30);
+        // category-colored arc across the top of the bezel (a bar on a
+        // rectangular screen, like the Venu Sq 2 and X1)
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawArc(cx, h / 2, w / 2 - h / 40, Graphics.ARC_COUNTER_CLOCKWISE, 30, 150);
-        dc.setPenWidth(1);
+        if (Draw.round()) {
+            dc.setPenWidth(h / 30);
+            dc.drawArc(cx, h / 2, w / 2 - h / 40, Graphics.ARC_COUNTER_CLOCKWISE, 30, 150);
+            dc.setPenWidth(1);
+        } else {
+            dc.fillRectangle(w / 8, h / 40, w - w / 4, h / 30);
+        }
 
         // APPROVED SPACING (user, 2026-12-14), on every watch size; don't change
         // it when adjusting anything else:
@@ -52,13 +57,14 @@ class AqiWidgetView extends WatchUi.View {
         //     category, with equal gaps above and below (see drawNumber).
         var f = Graphics.FONT_XTINY;
         var hx = dc.getFontHeight(f);
-        var cy = h * 79 / 100;           // credit
+        var sq = !Draw.round();          // rectangle: the corners are usable, so use more height
+        var cy = h * (sq ? 82 : 79) / 100;  // credit
         var by = cy + hx + hx / 4;       // badge
         var ay = cy - hx;                // age · agency
         var py = ay - hx;                // US AQI · pollutant
         var hs = dc.getFontHeight(Graphics.FONT_SMALL);
         var caty = py - hx / 2 - hs / 2 - hx / 5; // category, with a slightly bigger gap below
-        var areaY = h * 19 / 100;
+        var areaY = h * (sq ? 11 : 19) / 100;
 
         // area (AirNow reporting area, or the place name for an estimate)
         var area = s[:area];
@@ -149,8 +155,17 @@ class AqiWidgetView extends WatchUi.View {
     hidden function drawNumber(dc as Graphics.Dc, cx as Number, y0 as Number, y1 as Number,
                                gap as Number, txt as String) as [Number, Number, Number] {
         var want = y1 - y0 - 2 * gap;      // digit height we want
-        var font = Graphics.FONT_NUMBER_HOT as Graphics.FontType;
         var cap = 0.711;                   // digit height / em size (Roboto)
+        // no scalable font: the biggest fixed number font whose digits fit
+        // (FONT_NUMBER_HOT is too tall on the Venu Sq 2)
+        var fixed = [Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD];
+        var font = fixed[fixed.size() - 1] as Graphics.FontType;
+        for (var i = 0; i < fixed.size(); i++) {
+            if (dc.getFontHeight(fixed[i]) / 1.176 * cap <= want) {
+                font = fixed[i];
+                break;
+            }
+        }
         var em = dc.getFontHeight(font) / 1.176;
         if (Graphics has :getVectorFont) {
             // A vector font's :size is its line height. Digit height as a share
@@ -201,6 +216,9 @@ class AqiWidgetView extends WatchUi.View {
 
     // Width of a round screen at height y.
     hidden function chord(w as Number, h as Number, y as Number) as Number {
+        if (!Draw.round()) {
+            return Draw.chord(w, h, y);
+        }
         var r = w / 2;
         var dy = y - h / 2;
         return (2 * Math.sqrt(r * r - dy * dy)).toNumber();

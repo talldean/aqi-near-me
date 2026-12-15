@@ -60,7 +60,9 @@ class AqiDetailView extends WatchUi.View {
 
         // ---- Today: worst category (forecast or readings), today's highest
         // reading, alert sent, the forecast's pollutant and AQI
-        var y = h * 17 / 100;
+        var sq = !Draw.round();  // rectangle: the corners are usable
+        var tight = sq && h < 400;  // the Venu Sq 2: a short screen, so pack the page
+        var y = h * (tight ? 5 : sq ? 11 : 17) / 100;
         var worst = al[:worst] as Number;
         if (worst == 0) {
             worst = Store.level(s[:aqi] as Number) + 1;
@@ -115,7 +117,7 @@ class AqiDetailView extends WatchUi.View {
         dc.drawText(x0, y, f, lbl, lft);
         dc.setColor(tc, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x0 + lw, y, f, t, lft);
-        y += hx + hx / 2;  // a blank half line between today's facts and the rest
+        y += hx + (tight ? hx / 4 : hx / 2);  // a blank half line between today's facts and the rest
 
         // ---- an Action Day pill, then EPA guidance for today's worst category
         if (act) {
@@ -126,7 +128,7 @@ class AqiDetailView extends WatchUi.View {
 
         // as many lines of guidance as fit
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        Draw.wrap(dc, guidance(worst), f, y, h * 93 / 100);
+        Draw.wrap(dc, guidance(worst), f, y, h * (sq ? 97 : 93) / 100);
 
         Draw.dots(dc, 1, act ? al[:actColor] as Number : null);
     }
@@ -193,6 +195,10 @@ class AqiDetailView extends WatchUi.View {
 
 // Drawing helpers shared by the two pages.
 module Draw {
+    function round() as Boolean {
+        return System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
+    }
+
     // Page dots on the right edge, one per page, the current one filled.
     // `alertColor`: the second page's dot takes it on an Action Day.
     function dots(dc as Graphics.Dc, page as Number, alertColor as Number or Null) as Void {
@@ -277,7 +283,15 @@ module Draw {
     }
 
     // Width of a round screen at height y.
+    // Width of the screen at height y: the circle's chord. On a rectangular
+    // screen, all of it less a small margin, or room for the page dots on
+    // the lines beside them; plus the 24 px that callers take off for a
+    // round screen's curve, which a rectangle doesn't have.
     function chord(w as Number, h as Number, y as Number) as Number {
+        if (!round()) {
+            var dy = y - h / 2;
+            return 24 + (dy > -px(h, 40) && dy < px(h, 40) ? w - 2 * px(h, 20) : w - px(h, 28));
+        }
         var r = w / 2;
         var dy = y - h / 2;
         var q = r * r - dy * dy;

@@ -16,3 +16,18 @@ The 360 px (265S) and 416 px (265) screens are in [../levels-demo](../levels-dem
 On the fēnix 7X the glance row is only two lines tall, so the glance drops its
 "pollutant · place" line (the full view still shows both). Button-only watches
 center the glance with DOWN and open the full view with START.
+
+## Rectangular screens
+
+Real AirNow readings for Pittsburgh (not demo values). The second pages and the
+"Action Day" page 1 use a forced test forecast (an Ozone 162 Action Day today,
+Moderate tomorrow), so they aren't AirNow forecasts.
+
+| Screen | Watch | Glance | Full view | Second page |
+|---|---|---|---|---|
+| 320×360 AMOLED | Venu Sq 2 | [glance](venu-sq2-glance.jpg) | [regular](venu-sq2-page1.jpg), [Action Day](venu-sq2-page1-action.jpg) | [regular](venu-sq2-page2-regular.jpg), [Action Day](venu-sq2-page2-action.jpg) |
+| 448×486 AMOLED | Venu X1 | | [regular](venu-x1-page1.jpg) | [Action Day](venu-x1-page2-action.jpg) |
+
+On a rectangle the colored arc at the top is a bar. On the short Venu Sq 2 the
+Action Day guidance gets two lines and ends in "…". The gray arc on the Venu X1
+is Garmin's own page indicator, which this simulator leaves on screen.

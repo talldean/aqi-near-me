@@ -15,6 +15,7 @@ import Toybox.Time;
 //   "t" => fetch time (epoch s)
 //   "e" => null on success, else a reason: "nophone" "noloc" "http" "nodata" "server"
 //          "outside" (no AirNow area near, and outside the US: Canada, Mexico)
+//          "noest" (outside the US, and the Open-Meteo estimate was 0 from both models)
 //   "c" => HTTP / Communications response code (Number) or null
 //   "w" => AirNow's failure reason when the Open-Meteo fallback was used instead
 //   "d" => observation dict (see Store) or null
@@ -40,6 +41,7 @@ class AqiServiceDelegate extends System.ServiceDelegate {
     hidden var _lt as Number = 0;   // when that location fix was taken
     hidden var _warn as String or Null = null;
     hidden var _warnCode as Number or Null = null;
+    hidden var _global as Boolean = false;  // asked Open-Meteo's worldwide model (see onOpenMeteo)
 
     function initialize() {
         ServiceDelegate.initialize();
@@ -142,23 +144,33 @@ class AqiServiceDelegate extends System.ServiceDelegate {
         if (fb == true && !reason.equals("nophone")) {
             _warn = reason;
             _warnCode = code;
-            Communications.makeWebRequest(
-                "https://air-quality-api.open-meteo.com/v1/air-quality",
-                {
-                    "latitude" => _lat.format("%.4f"),
-                    "longitude" => _lon.format("%.4f"),
-                    "current" => "us_aqi,pm2_5",
-                    "timezone" => "GMT"
-                },
-                {
-                    :method => Communications.HTTP_REQUEST_METHOD_GET,
-                    :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
-                },
-                method(:onOpenMeteo)
-            );
+            openMeteo();
             return;
         }
         finish(reason, code, null);
+    }
+
+    // Open-Meteo picks its best model for the place ("auto"); after a reading
+    // of exactly 0, the worldwide one (CAMS global) instead.
+    hidden function openMeteo() as Void {
+        var q = {
+            "latitude" => _lat.format("%.4f"),
+            "longitude" => _lon.format("%.4f"),
+            "current" => "us_aqi,pm2_5",
+            "timezone" => "GMT"
+        };
+        if (_global) {
+            q["domains"] = "cams_global";
+        }
+        Communications.makeWebRequest(
+            "https://air-quality-api.open-meteo.com/v1/air-quality",
+            q,
+            {
+                :method => Communications.HTTP_REQUEST_METHOD_GET,
+                :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+            },
+            method(:onOpenMeteo)
+        );
     }
 
     // {"current":{"time":"2026-12-14T01:00","interval":3600,"us_aqi":25,"pm2_5":9.3}, ...}
@@ -175,6 +187,20 @@ class AqiServiceDelegate extends System.ServiceDelegate {
             return;
         }
         var pm = cur["pm2_5"];
+        // Exactly 0 is a model outage, not clean air: in Dec 2026 the European
+        // model (CAMS Europe) returned 0 everywhere for days, while the
+        // worldwide model still had real values. Ask that one once.
+        if (aqi.toNumber() == 0 && (pm == null || pm.toFloat() == 0.0)) {
+            if (!_global) {
+                _global = true;
+                openMeteo();
+            } else if ("outside".equals(_warn)) {
+                finish("noest", code, null);   // the estimate is the only source here
+            } else {
+                finish(_warn, _warnCode, null);
+            }
+            return;
+        }
         finish(null, code, {
             "aqi" => aqi.toNumber(),
             "p" => pm == null ? "PM2.5" : "PM2.5 " + pm.toFloat().format("%.0f") + "ug",

@@ -37,6 +37,7 @@ When a reading can't be refreshed, you'll see why:
   - **old data:** the latest reading is more than 2 hours old.
   - **no monitors:** in the US, there's no AirNow reporting area within 80 km (50 miles), and the estimate is off or failed.
   - **outside US:** in Canada or Mexico with the estimate turned off. AirNow covers the US only; turn on **Use Open-Meteo estimate**.
+  - **no estimate:** outside the US, Open-Meteo returned 0 (a gap in its model, not clean air), even from its worldwide model. It tries again at the next hourly update.
   - **server error / timeout / HTTP _nnn_:** the data couldn't be fetched. It will try again.
 
 ## Settings

@@ -396,6 +396,7 @@ module Store {
         if ("noloc".equals(e)) { return "no location"; }
         if ("nodata".equals(e)) { return "no monitors"; }
         if ("outside".equals(e)) { return "outside US"; }
+        if ("noest".equals(e)) { return "no estimate"; }
         if ("server".equals(e)) { return "server error"; }
         if ("http".equals(e)) {
             if (c == 429) { return "rate limited"; }

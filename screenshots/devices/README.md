@@ -26,8 +26,9 @@ Moderate tomorrow), so they aren't AirNow forecasts.
 | Screen | Watch | Glance | Full view | Second page |
 |---|---|---|---|---|
 | 320×360 AMOLED | Venu Sq 2 | [glance](venu-sq2-glance.jpg) | [regular](venu-sq2-page1.jpg), [Action Day](venu-sq2-page1-action.jpg) | [regular](venu-sq2-page2-regular.jpg), [Action Day](venu-sq2-page2-action.jpg) |
-| 448×486 AMOLED | Venu X1 | | [regular](venu-x1-page1.jpg) | [Action Day](venu-x1-page2-action.jpg) |
+| 448×486 AMOLED | Venu X1 | | [Action Day](venu-x1-page1-action.jpg) | [Action Day](venu-x1-page2-action.jpg) |
 
 On a rectangle the colored arc at the top is a bar. On the short Venu Sq 2 the
-Action Day guidance gets two lines and ends in "…". The gray arc on the Venu X1
-is Garmin's own page indicator, which this simulator leaves on screen.
+Action Day guidance gets two lines and ends in "…". On the Venu X1, Garmin's own
+page indicator (a gray arc on the left) shows for several seconds after the app
+opens, so these were taken after it faded.

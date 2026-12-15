@@ -18,6 +18,7 @@ Targets: the 70 round watches with Connect IQ API 5.0 or newer (every current Fo
 - Screenshots of every AQI level (glance, full view and alert): [screenshots/levels-demo](screenshots/levels-demo/README.md).
 - `AqiService.mc`: the background service. It runs on an hourly temporal event and never starts GPS.
   - Location: the **freshest** of the activity location, the last known position (`Position.getInfo`), the phone's weather observation location and the last location the foreground cached. Each one carries a timestamp, and the newest wins.
+  - No phone, no fetch. Tried and dropped (Dec 2026): with the phone's Bluetooth off overnight, an FR265 on known Wi-Fi said Wi-Fi was available (`Communications.checkWifiConnection`), but every background `makeWebRequest` failed with -104 (no Bluetooth connection); the simulator does the same. GPS can't start in the background either (`Position.enableLocationEvents` there: "Permission Required"). Untested: Wi-Fi while the app is open, and LTE watches (`Communications.enableConnection`, API 6.0.3).
   - It keeps only a few fields, including the location it used and when that fix was taken, and returns them with `Background.exit()`.
 - `AqiApp.onBackgroundData`: the foreground saves the result to `Application.Storage`.
 - `Sched.onOpen`: when the glance or widget opens, it caches your location and asks for a refresh (a one-shot event, no sooner than 5 minutes after the last one) if any of these is true:

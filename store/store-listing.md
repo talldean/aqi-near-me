@@ -65,6 +65,23 @@ PERMISSIONS NEEDED
 - Live: v1.2.0 (Internal: 1), released December 14, 2026, 33 KB, widget, free.
 - Permissions shown: Communication & Data Transmission, Background Activity, Location & Tracking, On-Device Alerts & Notifications, User Profile.
 
+## What's new (1.3.0)
+
+Draft for the upload form:
+
+```text
+- Alert day: a pill on the glance and the full view when today's air reaches your AQI Alert level, and a second page (press DOWN or swipe up) with today, tomorrow's forecast and the EPA's advice for outdoor activity.
+- Forecast alert: a warning the day before when AirNow's forecast says tomorrow will reach your alert level. On by default; turn it off in settings.
+- Choose the AQI Alert level: Unhealthy (red), Unhealthy for Sensitive Groups (orange), or off.
+- "Air is better" notice after an alert, when the air and the forecast say it's over (off by default).
+- Trend arrow when the AQI rose or fell a lot in the last few hours.
+- Every pollutant's AQI in the full view, on larger screens.
+- Watch-face complications: AQI, AQI with color, AQI with pollutant, and AQI updated.
+- Canada and Mexico: the Open-Meteo estimate without a "no monitors" warning.
+- New setting: get the Open-Meteo estimate without sending your location to a third party.
+- Fix: a gap in Open-Meteo's European model no longer shows as "0 Good".
+```
+
 ## What's new (1.2.0)
 
 First release: AQI glance and full view, AQI Alert, Open-Meteo estimate fallback.

@@ -2,6 +2,8 @@
 
 Shows the current US Air Quality Index (AQI) near you on your Garmin watch, as a glance and a full-screen view. It's free, it never turns on GPS, and it can alert you when the air turns unhealthy.
 
+**Get it:** [AQI Near Me on the Connect IQ store](https://apps.garmin.com/apps/af3677c9-6409-4fc8-a6a9-c6abf913b150), free. Install it from the Connect IQ app on your phone.
+
 **Where it works:** the US gets AirNow readings from air quality monitors. Canada and Mexico get an Open-Meteo estimate only (a forecast model, not a monitor), with the **Use Open-Meteo estimate** setting on, as it is by default.
 
 | Glance | Full view |

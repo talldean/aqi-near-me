@@ -24,3 +24,10 @@ curl "http://localhost:8787/v1/cell?y=202&x=-320"             # Pittsburgh's cel
 4. `npm run deploy`. It prints the Worker's address, `https://aqi-near-me.<your-subdomain>.workers.dev`.
 5. Put that address plus `/v1/cell` in `Server.URL` in `source/AqiService.mc`, and rebuild the app.
 6. The first download runs at the next :13, :28, :43 or :58. Until then `/v1/cell` answers `{"e":"nodata"}` (HTTP 503).
+
+## Action Day log
+To learn whether AirNow's Action Days are announced ahead of time or the same day, each run that finds a new one records it in KV under `actiondays`: `{"area|state|yyyymmdd": [first seen (the file's time, epoch seconds), issued yyyymmdd, pollutant], ...}`. It writes only when a new Action Day appears, and drops days more than 45 days back. Read it with:
+
+```bash
+npx wrangler kv key get --binding AQ --remote actiondays
+```

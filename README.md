@@ -43,6 +43,7 @@ When a reading can't be refreshed, you'll see why:
 In the Connect IQ app (or Garmin Connect) on your phone:
 - **Use Open-Meteo estimate** (on by default): when AirNow can't be used, show an Open-Meteo estimate instead. In Canada and Mexico this is the only source.
 - **AQI Alert**: a full-screen alert when the air turns bad. Choose **Off**, **Unhealthy (red) or worse** (151+, the default), or **Sensitive Groups (orange) or worse** (101+), for people with asthma, heart or lung conditions, children and older adults. One alert per bad-air episode (with the orange choice, orange air that then turns red alerts again), and never while you sleep: it waits for your Garmin sleep schedule, Sleep Mode and Do Not Disturb.
+- **Forecast alert: warn the day before** (on by default): an alert the day before when AirNow's forecast says tomorrow will reach your AQI Alert level and today didn't, such as "Tomorrow: Unhealthy 162". At most one alert a day, and never while you sleep. If you were warned, there's no second alert when that day comes, unless the air turns worse than the forecast said. Off when the AQI Alert is off.
 - **Air is better notice, after an AQI Alert** (off by default): a notice once the air is below your alert level again and AirNow's forecast says it should stay that way, so a short dip doesn't count. Where there's no forecast, it waits for 3 hours of better readings. Like the alert, it vibrates and waits until you're awake.
 
 ## On your watch face

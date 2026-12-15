@@ -8,3 +8,4 @@ Simulator screenshots with a **forced test forecast** (not real AirNow data): to
 | ![FR265 page 1](2-fr265-page1.jpg) | Full view, FR265: the **Alert day ▼** pill and the page dots (the second one in the alert color) |
 | ![FR265 page 2](3-fr265-page2.jpg) | Second page, FR265 |
 | ![Fenix 7S page 2](4-fenix7s-page2.jpg) | Second page, Fenix 7S (240 px), with Garmin's own page indicator on the left |
+| ![Forecast alert](5-forecast-alert.jpg) | Forecast alert, FR265 (forced forecast: tomorrow Unhealthy, Ozone 162) |

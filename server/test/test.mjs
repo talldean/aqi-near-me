@@ -2,7 +2,7 @@
 // Checks parse() on a real AirNow file and, for many random points, that the
 // cell answer always contains the area the watch would pick by brute force.
 import { readFileSync } from "node:fs";
-import { parse, cell, km, CELL_LAT, CELL_LON, LIMIT_KM } from "../src/airnow.js";
+import { parse, cell, km, actionDays, CELL_LAT, CELL_LON, LIMIT_KM } from "../src/airnow.js";
 
 const text = readFileSync(process.argv[2], "latin1");
 let t0 = performance.now();
@@ -15,18 +15,18 @@ for (const a of areas) {
   if (!(Number.isInteger(a[3]) && a[3] >= 0 && a[5] > 1.7e9 && a[6])) throw new Error("bad row " + JSON.stringify(a));
 }
 console.log("sample:", JSON.stringify(areas.find(a => a[0] === "Pittsburgh") || areas[0]));
-let withFc = 0, two = 0, actionDays = 0;
+let withFc = 0, two = 0, fcActions = 0;
 for (const a of areas) {
   if (!Array.isArray(a[7])) throw new Error("no forecast field " + JSON.stringify(a));
   for (const [d, c, p, n, act] of a[7]) {
     if (!(d > 20200101 && c >= 1 && c <= 6 && typeof p === "string" && p && (n === null || Number.isInteger(n))
           && (act === 0 || act === 1))) throw new Error("bad forecast " + JSON.stringify(a));
-    if (act) actionDays++;
+    if (act) fcActions++;
   }
   if (a[7].length) withFc++;
   if (a[7].length === 2) two++;
 }
-console.log(`forecasts: ${withFc} areas have one, ${two} have today and tomorrow, ${actionDays} Action Days`);
+console.log(`forecasts: ${withFc} areas have one, ${two} have today and tomorrow, ${fcActions} Action Days`);
 const byCount = {};
 for (const a of areas) {
   const ps = a[8];
@@ -63,3 +63,9 @@ for (const [la0, la1, lo0, lo1] of boxes) {
 console.log(`points: ${n}, misses: ${misses}, candidates per cell: avg ${(sumC / n).toFixed(1)}, max ${maxC}, ` +
   `largest reply ${maxBytes} bytes, cell(): ${(cellMs / n).toFixed(2)} ms`);
 if (misses) process.exit(1);
+
+const ad = actionDays(text);
+for (const [k, issued, p] of ad) {
+  if (!/^.+\|[A-Z]{2}\|20\d{6}$/.test(k) || !(issued > 20200101) || !p) throw new Error("bad Action Day " + JSON.stringify([k, issued, p]));
+}
+console.log(`Action Days: ${ad.length}`, JSON.stringify(ad.slice(0, 3)));

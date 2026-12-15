@@ -24,6 +24,7 @@ import Toybox.UserProfile;
 //   "bo"  true while an "Air is better" notice is owed (an alert went out)
 //   "bt"  epoch of the first reading of the current run below the alert level, or 0
 //   "al"  epoch the last alert went out (the second screen says "AQI Alert sent 2:10 PM")
+//   "fw"  [yyyymmdd, category]: the day a forecast alert warned about, and how bad
 //
 // "Air is better" (betterNotice, off by default): after an alert, a notice once
 // the reading is below the alert level and the air should stay that way:
@@ -77,6 +78,19 @@ module Alert {
         }
         var owed = (aqi >= RED && Application.Storage.getValue("ap") == true)
                 || (aqi >= ORANGE && Application.Storage.getValue("sp") == true);
+        // Warned yesterday that today would be this bad (forecast alert): no
+        // second alert for it today, unless the air is worse than warned.
+        var fw = Application.Storage.getValue("fw");
+        if (owed && fw instanceof Array && fw.size() >= 2 && fw[0] == ymd(Time.now())
+                && cat6(aqi) <= (fw[1] as Number)) {
+            if (aqi >= RED) {
+                clear("ap");
+            }
+            clear("sp");
+            Application.Storage.setValue("bo", true);  // the bad day came: "Air is better" may follow
+            Application.Storage.setValue("bt", 0);
+            return;
+        }
         if (owed && !asleep() && (Toybox has :Notifications)) {
             var place = name(d);
             var src = "om".equals(d["s"]) ? "Open-Meteo · estimate" : "AirNow · preliminary";
@@ -101,7 +115,88 @@ module Alert {
             Application.Storage.setValue("bt", 0);
             return;
         }
+        if (forecast(d, aqi, sensitive ? 3 : 4, now)) {
+            return;
+        }
         better(d, aqi, sensitive ? ORANGE : RED, now);
+    }
+
+    // Forecast alert (forecastAlert, on by default): AirNow's forecast says
+    // tomorrow reaches the alert level and today isn't an alert day (no
+    // reading or forecast at the level today, no Action Day). Once per
+    // forecast day ("fw" = [that day, its category]); never on a day an
+    // alert already went out; held during sleep. True when it went out.
+    function forecast(d as Dictionary, aqi as Number, thr as Number, now as Number) as Boolean {
+        if (Application.Properties.getValue("forecastAlert") == false) {
+            return false;
+        }
+        var fc = d["fc"];
+        if (!(fc instanceof Array)) {
+            return false;
+        }
+        var today = ymd(Time.now());
+        var tomorrow = ymd(Time.now().add(new Time.Duration(86400)));
+        var ft = null;
+        var fm = null;
+        for (var i = 0; i < fc.size(); i++) {
+            var e = fc[i];
+            if (e instanceof Array && e.size() >= 2 && e[0] instanceof Number && e[1] instanceof Number) {
+                if (e[0] == today) {
+                    ft = e;
+                } else if (e[0] == tomorrow) {
+                    fm = e;
+                }
+            }
+        }
+        if (fm == null || (fm[1] as Number) < thr) {
+            return false;
+        }
+        // today an alert day? then the day's own alert covers it
+        if (cat6(aqi) >= thr || (ft != null && ((ft[1] as Number) >= thr || (ft.size() >= 5 && ft[4] == 1)))) {
+            return false;
+        }
+        var last = Application.Storage.getValue(thr == 3 ? "st" : "rt");
+        if (last instanceof Number && last > 0 && ymd(new Time.Moment(last)) == today) {
+            return false;
+        }
+        var al = Application.Storage.getValue("al");
+        if (al instanceof Number && al > 0 && ymd(new Time.Moment(al)) == today) {
+            return false;  // at most one alert a day
+        }
+        var fw = Application.Storage.getValue("fw");
+        if (fw instanceof Array && fw.size() >= 1 && fw[0] == tomorrow) {
+            return false;  // already warned
+        }
+        if (asleep() || !(Toybox has :Notifications)) {
+            return false;  // held; tried again at the next fetch
+        }
+        var c = fm[1] as Number;
+        var n = fm.size() >= 4 && fm[3] instanceof Number ? fm[3] as Number : null;
+        var p = fm.size() >= 3 && fm[2] instanceof String ? Aqi.pollutantLabel(fm[2]) : null;
+        var cn = catText(c);
+        var place = name(d);
+        // FR265: the title shows first, the body when opened
+        Notifications.showNotification("Tomorrow: " + cn + (n != null ? " " + n : ""), cn, {
+            :icon => c >= 6 ? Rez.Drawables.AlertHazardous
+                   : (c == 5 ? Rez.Drawables.AlertVeryUnhealthy
+                   : (c == 4 ? Rez.Drawables.AlertUnhealthy : Rez.Drawables.AlertSensitive)),
+            :body => "Forecast " + cn + (p != null ? " · " + p : "") + (n != null ? " " + n : "")
+                    + "\n" + (place != null ? place + "\n" : "") + "AirNow forecast",
+            :dismissPrevious => true
+        });
+        Application.Storage.setValue("fw", [tomorrow, c]);
+        Application.Storage.setValue("al", now);
+        return true;
+    }
+
+    // EPA category of an AQI, 1 Good to 6 Hazardous
+    function cat6(aqi as Number) as Number {
+        return aqi > 300 ? 6 : (aqi > 200 ? 5 : (aqi > 150 ? 4 : (aqi > 100 ? 3 : (aqi > 50 ? 2 : 1))));
+    }
+
+    function catText(c as Number) as String {
+        return c >= 6 ? "Hazardous" : (c == 5 ? "Very Unhealthy" : (c == 4 ? "Unhealthy"
+             : (c == 3 ? "Unhealthy for Sensitive Groups" : (c == 2 ? "Moderate" : "Good"))));
     }
 
     // "Air is better": see the header.

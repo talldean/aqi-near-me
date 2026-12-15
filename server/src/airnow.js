@@ -132,6 +132,21 @@ export function parse(text) {
   });
 }
 
+// Every Action Day in the file's forecasts, for the Action Day log:
+// [["area|state|yyyymmdd", issued yyyymmdd, pollutant], ...], one per area and day.
+export function actionDays(text) {
+  const out = new Map();
+  for (const line of text.split("\n")) {
+    const f = line.split("|");
+    if (f.length < 17 || f[5] !== "F" || !/^y/i.test(f[14].trim())) continue;
+    const d = ymd(f[1]);
+    if (d === null) continue;
+    const k = f[7] + "|" + f[8] + "|" + d;
+    if (!out.has(k)) out.set(k, [k, ymd(f[0]), f[11]]);
+  }
+  return [...out.values()];
+}
+
 // The areas that could be the nearest one, within LIMIT_KM, from some point
 // in cell (y, x). Every point of the cell is no farther than `reach` from
 // the area whose farthest cell corner is closest, so any area that's farther

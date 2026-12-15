@@ -10,7 +10,7 @@
 // Data: U.S. EPA AirNow and the agencies that report to it. Preliminary data;
 // values are passed on as received. See ../airnow-data-use-guidelines.md.
 
-import { FILE_URL, parse, cell } from "./airnow.js";
+import { FILE_URL, parse, cell, actionDays } from "./airnow.js";
 
 const UA = "aqi-near-me/1 (Garmin Connect IQ app; https://github.com/talldean/aqi-near-me)";
 let mem = null; // { at, data }: this instance's copy of KV, kept a few minutes
@@ -52,10 +52,41 @@ export default {
     // Unchanged file: skip the parse and the KV write (free plan: 1,000 writes a day).
     const old = await areas(env);
     if (old && old.t === t) { await res.body?.cancel(); return; }
-    const a = parse(await res.text());
+    const text = await res.text();
+    const a = parse(text);
     // A short or broken file must not replace good data.
     if (a.length < 100) throw new Error("AirNow file: only " + a.length + " areas");
     await env.AQ.put("areas", JSON.stringify({ t, a }));
     mem = null;
+    try {
+      await logActionDays(env, text, t);
+    } catch (e) {
+      console.log("Action Day log: " + e); // never costs the readings
+    }
   },
 };
+
+// Action Day log, to learn how far ahead AirNow's Action Days appear: KV
+// "actiondays" is {"area|state|yyyymmdd": [first seen (file time, epoch s),
+// issued yyyymmdd, pollutant], ...}. Written only when a new one appears;
+// entries for days more than LOG_DAYS ago are dropped then.
+// Read it with: npx wrangler kv key get --binding AQ --remote actiondays
+const LOG_DAYS = 45;
+
+async function logActionDays(env, text, t) {
+  const seen = actionDays(text);
+  if (!seen.length) return;
+  const log = (await env.AQ.get("actiondays", "json")) || {};
+  let added = false;
+  for (const [k, issued, p] of seen) {
+    if (!log[k]) { log[k] = [t, issued, p]; added = true; }
+  }
+  if (!added) return;
+  const cut = new Date((t - LOG_DAYS * 86400) * 1000);
+  const oldest = cut.getUTCFullYear() * 10000 + (cut.getUTCMonth() + 1) * 100 + cut.getUTCDate();
+  for (const k of Object.keys(log)) {
+    if (Number(k.slice(k.lastIndexOf("|") + 1)) < oldest) delete log[k];
+  }
+  await env.AQ.put("actiondays", JSON.stringify(log));
+}
+

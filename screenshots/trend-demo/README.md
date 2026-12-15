@@ -1,8 +1,8 @@
 # Trend arrow (demo values)
 
 Simulator screenshots. The numbers are **demo values**, forced in a simulator-only
-test build together with a made-up earlier reading 2½ hours before; they are not
-AirNow readings.
+test build, with the arrow forced the way a made-up earlier reading 2½ hours
+before would set it; they are not AirNow readings.
 
 | Watch | Rising: 128 now, 96 earlier | Falling: 42 now, 72 earlier |
 |---|---|---|

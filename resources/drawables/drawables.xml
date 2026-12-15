@@ -1,6 +1,6 @@
 <resources>
     <bitmap id="LauncherIcon" filename="launcher_icon.png" />
-    <!-- AQI Alert icons: the launcher ring with the center in the category's EPA color.
+    <!-- Alert icons: a solid disc in the category's EPA color (scripts/make_alert_icons.py).
          scope="background": the background service shows the alert. -->
     <!-- "Air is better" notice icons -->
     <bitmap id="AlertGood" filename="alert_good.png" scope="background" dithering="none" />

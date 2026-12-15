@@ -58,9 +58,9 @@ class AqiDetailView extends WatchUi.View {
         var fm = al[:tomorrow];
         var model = s[:model] as Boolean;
 
-        // ---- Today: worst category (forecast or readings), the forecast's
-        // pollutant and AQI, today's highest reading, Action Day, alert sent
-        var y = h * 19 / 100;
+        // ---- Today: worst category (forecast or readings), today's highest
+        // reading, alert sent, the forecast's pollutant and AQI
+        var y = h * 17 / 100;
         var worst = al[:worst] as Number;
         if (worst == 0) {
             worst = Store.level(s[:aqi] as Number) + 1;
@@ -70,28 +70,19 @@ class AqiDetailView extends WatchUi.View {
         dc.setColor(Store.catColor(worst), Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, y, fs, Store.catName(worst), ctr);
         y += hs / 2 + hx / 2;
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, y, f, Store.fit(dc, forecastLine(ft, model), f, Draw.chord(w, h, y) - 24), ctr);
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, y, f, highLine(), ctr);
         y += hx;
-        var hi = highLine();
-        if (hi != null) {
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y, f, hi, ctr);
-            y += hx;
-        }
         var sent = sentLine();
         if (sent != null) {
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, y, f, sent, ctr);
             y += hx;
         }
-        if (act) {
-            Draw.pill(dc, cx, y, "Action Day", al[:actColor] as Number, false);
-            y += hx;
-        }
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, y, f, Store.fit(dc, forecastLine(ft, model), f, Draw.chord(w, h, y) - 24), ctr);
+        y += hx;
 
         // ---- Tomorrow, on one line: "Tomorrow" in gray, the forecast in its color
-        y += hx / 4;
         var lbl = "Tomorrow: ";
         var t;
         var tc = Graphics.COLOR_LT_GRAY;
@@ -124,9 +115,16 @@ class AqiDetailView extends WatchUi.View {
         dc.drawText(x0, y, f, lbl, lft);
         dc.setColor(tc, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x0 + lw, y, f, t, lft);
-        y += hx / 2 + hx / 4;
+        y += hx + hx / 2;  // a blank half line between today's facts and the rest
 
-        // ---- EPA guidance for today's worst category, as many lines as fit
+        // ---- an Action Day pill, then EPA guidance for today's worst category
+        if (act) {
+            Draw.pill(dc, cx, y, "Action Day", al[:actColor] as Number, false);
+            y += hx + hx / 4;
+        }
+        y -= hx / 2;
+
+        // as many lines of guidance as fit
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         Draw.wrap(dc, guidance(worst), f, y, h * 93 / 100);
 
@@ -152,13 +150,13 @@ class AqiDetailView extends WatchUi.View {
         return " · " + Aqi.pollutantLabel(e[2]) + (e.size() >= 4 && e[3] instanceof Number ? " " + e[3] : "");
     }
 
-    // "Highest so far: 162" from today's readings (Store "dm")
-    hidden function highLine() as String or Null {
+    // "Worst today: 162" from today's readings (Store "dm"), or "none yet"
+    hidden function highLine() as String {
         var dm = Application.Storage.getValue("dm");
         if (!(dm instanceof Array) || dm.size() < 2 || dm[0] != Store.ymd(Time.now())) {
-            return null;
+            return "Worst today: none yet";
         }
-        return "Highest so far: " + dm[1];
+        return "Worst today: " + dm[1];
     }
 
     // "AQI Alert sent 2:10 PM" when one went out today

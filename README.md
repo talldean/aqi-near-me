@@ -44,9 +44,10 @@ In the Connect IQ app (or Garmin Connect) on your phone:
 - **Air is better notice, after an AQI Alert** (off by default): a notice once the air is below your alert level again and AirNow's forecast says it should stay that way, so a short dip doesn't count. Where there's no forecast, it waits for 3 hours of better readings. Like the alert, it vibrates and waits until you're awake.
 
 ## On your watch face
-AQI Near Me publishes three **complications** that watch faces can show (on watches with Connect IQ complications, such as the Forerunner 265):
+AQI Near Me publishes four **complications** that watch faces can show (on watches with Connect IQ complications, such as the Forerunner 265):
 - **AQI**: `93 Moderate`
-- **AQI number**: `93`
+- **AQI with color**: `🟡 93`, a circle in the category's color and the number
+- **AQI with pollutant**: `93 Ozone`, the number and the main pollutant
 - **AQI updated**: how old the reading is, `20m ago`. It's written when the app fetches a reading (about hourly) or when you open it, and doesn't count up in between.
 
 To use one with a watch face that takes Connect IQ complications (such as Glance Ultra): in the watch face's customize menu, choose a field and pick the AQI Near Me complication.

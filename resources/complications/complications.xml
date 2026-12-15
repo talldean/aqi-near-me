@@ -7,24 +7,20 @@
             shortLabel="@Strings.CompAqiShort" icon="@Drawables.ComplicationIcon" glancePreview="true">
             <faceIt defaultText="@Strings.CompAqi" />
         </complication>
-        <!-- 93; the ranges are the EPA category breakpoints -->
-        <complication id="1" access="public" longLabel="@Strings.CompNumber"
+        <!-- "🟡 93": a circle in the category's color, then the number -->
+        <complication id="1" access="public" longLabel="@Strings.CompColor"
             shortLabel="@Strings.CompAqiShort" icon="@Drawables.ComplicationIcon">
-            <faceIt defaultText="@Strings.CompNumber" />
-            <range>
-                <value>0</value>
-                <value>50</value>
-                <value>100</value>
-                <value>150</value>
-                <value>200</value>
-                <value>300</value>
-                <value>500</value>
-            </range>
+            <faceIt defaultText="@Strings.CompColor" />
         </complication>
         <!-- "20m ago" -->
         <complication id="2" access="public" longLabel="@Strings.CompUpdated"
             shortLabel="@Strings.CompUpdatedShort" icon="@Drawables.ComplicationIcon">
             <faceIt defaultText="@Strings.CompUpdated" />
+        </complication>
+        <!-- "93 Ozone", "37 PM2.5" -->
+        <complication id="3" access="public" longLabel="@Strings.CompPollutant"
+            shortLabel="@Strings.CompAqiShort" icon="@Drawables.ComplicationIcon">
+            <faceIt defaultText="@Strings.CompPollutant" />
         </complication>
     </complications>
 </resources>

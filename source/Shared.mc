@@ -286,10 +286,12 @@ module Aqi {
 }
 
 // ---------------------------------------------------------------- complications
-// Three complications that watch faces can show (resources/complications):
-//   0 "AQI"           "93 Moderate"
-//   1 "AQI number"    93, with the EPA category breakpoints as its ranges
-//   2 "AQI updated"   "20m ago": the age of the reading when it was published
+// Four complications that watch faces can show (resources/complications;
+// Connect IQ allows at most four):
+//   0 "AQI"                 "93 Moderate"
+//   1 "AQI with color"      "🟡 93": a circle in the category's color, then the number
+//   2 "AQI updated"         "20m ago": the age of the reading when it was published
+//   3 "AQI with pollutant"  "93 Ozone", "37 PM2.5": the number and the main pollutant
 // Keep the ids stable: watch faces store them.
 //
 // Published by the background service after every fetch (whether or not it
@@ -299,8 +301,9 @@ module Aqi {
 (:background, :glance)
 module Comp {
     const AQI = 0;
-    const NUMBER = 1;
+    const COLOR = 1;
     const UPDATED = 2;
+    const POLLUTANT = 3;
 
     // d: the reading just fetched, or null to republish the stored one.
     function publish(d as Dictionary or Null) as Void {
@@ -320,9 +323,31 @@ module Comp {
         }
         try {
             Complications.updateComplication(AQI, {:value => aqi + " " + Aqi.categoryShort(aqi)});
-            Complications.updateComplication(NUMBER, {:value => aqi});
+            Complications.updateComplication(COLOR, {:value => circle(aqi) + " " + aqi});
             Complications.updateComplication(UPDATED, {:value => Aqi.ago(Time.now().value() - o)});
+            Complications.updateComplication(POLLUTANT, {:value => aqi + " " + pollutant(d["p"])});
         } catch (ex) {
         }
+    }
+
+    // A colored circle for the EPA category. Watch faces such as Glance Ultra
+    // draw a leading emoji in Garmin's emoji font. There is no maroon circle,
+    // so Hazardous gets brown.
+    function circle(a as Number) as String {
+        if (a <= 50) { return "🟢"; }
+        if (a <= 100) { return "🟡"; }
+        if (a <= 150) { return "🟠"; }
+        if (a <= 200) { return "🔴"; }
+        if (a <= 300) { return "🟣"; }
+        return "🟤";
+    }
+
+    // "Ozone", "PM2.5", "PM10". An Open-Meteo reading's "PM2.5 9ug" loses its amount.
+    function pollutant(p) as String {
+        if (!(p instanceof String)) {
+            return "";
+        }
+        var i = p.find(" ");
+        return i == null ? p : p.substring(0, i);
     }
 }

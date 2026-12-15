@@ -8,7 +8,8 @@
     <string id="BetterTitle">Air is better notice, after an AQI Alert</string>
     <!-- Watch-face complications (resources/complications) -->
     <string id="CompAqi">AQI</string>
-    <string id="CompNumber">AQI number</string>
+    <string id="CompColor">AQI with color</string>
+    <string id="CompPollutant">AQI with pollutant</string>
     <string id="CompUpdated">AQI updated</string>
     <string id="CompAqiShort">AQI</string>
     <string id="CompUpdatedShort">AGE</string>

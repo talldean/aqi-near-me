@@ -78,9 +78,11 @@ export default {
 // Action Day log, to learn how far ahead AirNow's Action Days appear: KV
 // "actiondays" is {"area|state|yyyymmdd": [first seen (file time, epoch s),
 // issued yyyymmdd, pollutant], ...}. Written only when a new one appears;
-// entries for days more than LOG_DAYS ago are dropped then.
+// entries for days more than LOG_DAYS ago are dropped then, and past
+// LOG_MAX entries the ones first seen longest ago go too (a hard cap on its size).
 // Read it with: npx wrangler kv key get --binding AQ --remote actiondays
 const LOG_DAYS = 45;
+const LOG_MAX = 2000;   // about 110 KB
 
 async function logActionDays(env, text, t) {
   const seen = actionDays(text);
@@ -95,6 +97,11 @@ async function logActionDays(env, text, t) {
   const oldest = cut.getUTCFullYear() * 10000 + (cut.getUTCMonth() + 1) * 100 + cut.getUTCDate();
   for (const k of Object.keys(log)) {
     if (Number(k.slice(k.lastIndexOf("|") + 1)) < oldest) delete log[k];
+  }
+  const keys = Object.keys(log);
+  if (keys.length > LOG_MAX) {
+    keys.sort((a, b) => log[a][0] - log[b][0]);
+    for (const k of keys.slice(0, keys.length - LOG_MAX)) delete log[k];
   }
   await env.AQ.put("actiondays", JSON.stringify(log));
 }

@@ -30,7 +30,7 @@ curl "http://localhost:8787/v1/om?y=244&x=9"                  # Open-Meteo estim
 6. The first download runs at the next :13, :28, :43 or :58. Until then `/v1/cell` answers `{"e":"nodata"}` (HTTP 503).
 
 ## Action Day log
-To learn whether AirNow's Action Days are announced ahead of time or the same day, each run that finds a new one records it in KV under `actiondays`: `{"area|state|yyyymmdd": [first seen (the file's time, epoch seconds), issued yyyymmdd, pollutant], ...}`. It writes only when a new Action Day appears, and drops days more than 45 days back. Read it with:
+To learn whether AirNow's Action Days are announced ahead of time or the same day, each run that finds a new one records it in KV under `actiondays`: `{"area|state|yyyymmdd": [first seen (the file's time, epoch seconds), issued yyyymmdd, pollutant], ...}`. It writes only when a new Action Day appears, drops days more than 45 days back, and keeps at most 2,000 entries (about 110 KB), dropping the ones first seen longest ago. Read it with:
 
 ```bash
 npx wrangler kv key get --binding AQ --remote actiondays

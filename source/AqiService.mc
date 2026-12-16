@@ -2,6 +2,7 @@ import Toybox.Application;
 import Toybox.Background;
 import Toybox.Communications;
 import Toybox.Lang;
+import Toybox.Notifications;
 import Toybox.Math;
 import Toybox.PersistedContent;
 import Toybox.System;
@@ -49,6 +50,7 @@ class AqiServiceDelegate extends System.ServiceDelegate {
     hidden var _exit as Dictionary or Null = null;  // held while waiting after a notification
     hidden var _holdUntil as Number = 0;  // wait until this time (epoch s) before exiting
     hidden var _holds as Number = 0;      // requests made while waiting
+    hidden var _seen as Boolean = false;  // Garmin reported back on our notification (see onSeen)
 
     function initialize() {
         ServiceDelegate.initialize();
@@ -294,16 +296,25 @@ class AqiServiceDelegate extends System.ServiceDelegate {
             "w" => d != null ? _warn : null,
             "d" => d
         };
-        // After a notification, wait about 5 seconds before exiting: the
+        // After a notification, wait up to HOLD_SECS before exiting: the
         // service stops at exit, and a notification sent just before it may
-        // be lost. A background service can't sleep or use a Timer, so it
-        // waits on small requests, one after another (the server's text home
-        // page; nothing about the watch is sent), at most HOLD_MAX of them,
-        // well inside the ~30 s a background run gets. Alerts are once a day
-        // at most.
+        // be lost (on an FR265, a 1-second wait wasn't enough and 5 seconds
+        // was; 10 leaves room for slower watches). A background service
+        // can't sleep or use a Timer, so it waits on small requests, one
+        // after another (the server's text home page; nothing about the
+        // watch is sent), at most HOLD_MAX of them, well inside the ~30 s a
+        // background run gets. It stops early if Garmin reports back on the
+        // notification (dismissed or chosen), which proves it was shown.
+        // Alerts are once a day at most.
         if (Alert.sent) {
             _exit = out;
             _holdUntil = Time.now().value() + HOLD_SECS;
+            if (Toybox has :Notifications) {
+                try {
+                    Notifications.registerForNotificationMessages(method(:onSeen));
+                } catch (ex) {
+                }
+            }
             if (hold()) {
                 return;
             }
@@ -311,8 +322,8 @@ class AqiServiceDelegate extends System.ServiceDelegate {
         Background.exit(out);
     }
 
-    const HOLD_SECS = 5;
-    const HOLD_MAX = 30;  // a safety cap: the 5 s clock normally ends the wait first
+    const HOLD_SECS = 10;
+    const HOLD_MAX = 80;  // a safety cap: the clock normally ends the wait first
 
     // Start one waiting request; false if it couldn't start.
     hidden function hold() as Boolean {
@@ -329,9 +340,15 @@ class AqiServiceDelegate extends System.ServiceDelegate {
     }
 
     function onHold(code as Number, data as Dictionary or String or ByteArray or PersistedContent.Iterator or Null) as Void {
-        if (Time.now().value() < _holdUntil && _holds < HOLD_MAX && hold()) {
+        if (!_seen && Time.now().value() < _holdUntil && _holds < HOLD_MAX && hold()) {
             return;
         }
         Background.exit(_exit);
+    }
+
+    // Garmin reports what happened to a notification it showed (dismissed,
+    // or an action chosen): evidence it was shown, so the wait can end.
+    function onSeen(m as Notifications.NotificationMessage) as Void {
+        _seen = true;
     }
 }

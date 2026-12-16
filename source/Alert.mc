@@ -36,6 +36,11 @@ import Toybox.UserProfile;
 // notice ends the episode, so the next bad reading alerts again right away.
 (:background)
 module Alert {
+    // Set when this run showed a notification: the service then waits a
+    // moment before Background.exit() (AqiService.finish), so the watch
+    // has time to take the notification before the service stops.
+    var sent as Boolean = false;
+
     const RED = 151;     // Unhealthy and worse
     const ORANGE = 101;  // Unhealthy for Sensitive Groups and worse
     const DAY = 86400;
@@ -99,6 +104,7 @@ module Alert {
             var cat = category(aqi);
             // Garmin draws the text (always white); the icon is the one part we
             // can color, so its center shows the category's EPA color.
+            sent = true;
             Notifications.showNotification("AQI " + aqi + " " + cat, cat, {
                 :icon => aqi > 300 ? Rez.Drawables.AlertHazardous
                        : (aqi > 200 ? Rez.Drawables.AlertVeryUnhealthy
@@ -178,6 +184,7 @@ module Alert {
         var cn = catText(c);
         var place = name(d);
         // FR265: the title shows first, the body when opened
+        sent = true;
         Notifications.showNotification("Tomorrow: " + cn + (n != null ? " " + n : ""), cn, {
             :icon => c >= 6 ? Rez.Drawables.AlertHazardous
                    : (c == 5 ? Rez.Drawables.AlertVeryUnhealthy
@@ -234,6 +241,7 @@ module Alert {
         var place = name(d);
         var src = "om".equals(d["s"]) ? "Open-Meteo · estimate" : "AirNow · preliminary";
         var cat = aqi > 100 ? "Unhealthy for Sensitive Groups" : (aqi > 50 ? "Moderate" : "Good");
+        sent = true;
         Notifications.showNotification("AQI " + aqi + " Air is better", cat, {
             :icon => aqi > 100 ? Rez.Drawables.AlertSensitive
                    : (aqi > 50 ? Rez.Drawables.AlertModerate : Rez.Drawables.AlertGood),

@@ -33,6 +33,8 @@ module Server {
     const LIMIT_KM = 80.0;
     // The server's copy of AirNow's file is older than this: report "server error".
     const STALE = 7200;
+    // A short text page (server/src/index.js "/"), fetched only to wait (see finish).
+    const HOME_URL = "https://aqi-near-me.aqi-near-me-server.workers.dev/";
 }
 
 (:background)
@@ -44,6 +46,9 @@ class AqiServiceDelegate extends System.ServiceDelegate {
     hidden var _warn as String or Null = null;
     hidden var _warnCode as Number or Null = null;
     hidden var _global as Boolean = false;  // asked Open-Meteo's worldwide model (see onOpenMeteo)
+    hidden var _exit as Dictionary or Null = null;  // held while waiting after a notification
+    hidden var _holdUntil as Number = 0;  // wait until this time (epoch s) before exiting
+    hidden var _holds as Number = 0;      // requests made while waiting
 
     function initialize() {
         ServiceDelegate.initialize();
@@ -282,12 +287,51 @@ class AqiServiceDelegate extends System.ServiceDelegate {
         }
         // Watch-face complications: the new reading, or the stored one (its age moves on)
         Comp.publish(d);
-        Background.exit({
+        var out = {
             "t" => Time.now().value(),
             "e" => err,
             "c" => code,
             "w" => d != null ? _warn : null,
             "d" => d
-        });
+        };
+        // After a notification, wait about 5 seconds before exiting: the
+        // service stops at exit, and a notification sent just before it may
+        // be lost. A background service can't sleep or use a Timer, so it
+        // waits on small requests, one after another (the server's text home
+        // page; nothing about the watch is sent), at most HOLD_MAX of them,
+        // well inside the ~30 s a background run gets. Alerts are once a day
+        // at most.
+        if (Alert.sent) {
+            _exit = out;
+            _holdUntil = Time.now().value() + HOLD_SECS;
+            if (hold()) {
+                return;
+            }
+        }
+        Background.exit(out);
+    }
+
+    const HOLD_SECS = 5;
+    const HOLD_MAX = 30;  // a safety cap: the 5 s clock normally ends the wait first
+
+    // Start one waiting request; false if it couldn't start.
+    hidden function hold() as Boolean {
+        try {
+            Communications.makeWebRequest(Server.HOME_URL, null, {
+                :method => Communications.HTTP_REQUEST_METHOD_GET,
+                :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_TEXT_PLAIN
+            }, method(:onHold));
+            _holds++;
+            return true;
+        } catch (ex) {
+            return false;
+        }
+    }
+
+    function onHold(code as Number, data as Dictionary or String or ByteArray or PersistedContent.Iterator or Null) as Void {
+        if (Time.now().value() < _holdUntil && _holds < HOLD_MAX && hold()) {
+            return;
+        }
+        Background.exit(_exit);
     }
 }

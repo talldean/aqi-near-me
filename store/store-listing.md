@@ -8,7 +8,7 @@ AQI Near Me
 
 ## Description
 
-As live on the store (https://apps.garmin.com/apps/af3677c9-6409-4fc8-a6a9-c6abf913b150), read from the store page on 2026-12-15 after the 1.4.2 upload. The store shows a blank line between list items; they're single lines here. The "## Supported devices" line is part of the live text: the store shows it as typed.
+As live on the store (https://apps.garmin.com/apps/af3677c9-6409-4fc8-a6a9-c6abf913b150), read from the store page on 2026-12-15 after the 1.4.2 upload. The store shows a blank line between list items; they're single lines here.
 
 ```text
 See the air quality where you are, right on your wrist. Simple, light and free.
@@ -53,8 +53,7 @@ PERMISSIONS NEEDED
 - User Profile: to read your sleep schedule, so alerts never wake you.
 - Complications: to optionally show the AQI on your watch face.
 
-## Supported devices
-
+SUPPORTED DEVICES
 73 Garmin watches with Connect IQ 5.0 or newer, including Forerunner 165/170/255/265/570/955/965/970, fēnix 7/8/9 and fēnix E, epix (Gen 2) and epix Pro, Enduro 3/4, Venu 2/3/4/Sq 2/X1, vívoactive 5/6, Instinct 3 AMOLED, MARQ (Gen 2/3), Approach, Descent and D2 models. The store lists them all from the app. The AQI Alert needs Connect IQ 5.1, so Venu 2 / 2S / 2 Plus / SQ 2 and D2 Air X10 don't get alerts.
 ```
 
@@ -70,7 +69,7 @@ As live on the store for v1.4.2 (it keeps the v1.3 notes below):
 ```text
 v1.4.2 adds:
 - Bugfix; an API choice was silencing alerts if the app wasn't open. Fixed.
-- Action Day: removed. In addition to official Alert Days, this was confusing.
+- Alert Day: removed. In addition to official Action Days, this was confusing.
 - UI Updates for the alerts and details page; use more of the EPA's colors to make this faster to read.
 - New watches: Venu Sq 2, Venu Sq 2 Music and Venu X1.
 

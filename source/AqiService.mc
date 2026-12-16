@@ -34,8 +34,10 @@ module Server {
     const LIMIT_KM = 80.0;
     // The server's copy of AirNow's file is older than this: report "server error".
     const STALE = 7200;
-    // A short text page (server/src/index.js "/"), fetched only to wait (see finish).
-    const HOME_URL = "https://aqi-near-me.aqi-near-me-server.workers.dev/";
+    // Answers "ok" after ?s= seconds, at most 5 (server/src/index.js
+    // /v1/wait): fetched only to wait after a notification (see finish).
+    const WAIT_URL = "https://aqi-near-me.aqi-near-me-server.workers.dev/v1/wait";
+    const WAIT_S = 5;
 }
 
 (:background)
@@ -300,10 +302,11 @@ class AqiServiceDelegate extends System.ServiceDelegate {
         // service stops at exit, and a notification sent just before it may
         // be lost (on an FR265, a 1-second wait wasn't enough and 5 seconds
         // was; 10 leaves room for slower watches). A background service
-        // can't sleep or use a Timer, so it waits on small requests, one
-        // after another (the server's text home page; nothing about the
-        // watch is sent), at most HOLD_MAX of them, well inside the ~30 s a
-        // background run gets. It stops early if Garmin reports back on the
+        // can't sleep or use a Timer, so it waits on the server's /v1/wait,
+        // which answers after 5 seconds: two requests cover the wait. Nothing
+        // about the watch is sent. If a request comes back early (an older
+        // server, an error), it asks again until the time is up, at most
+        // HOLD_MAX requests, well inside the ~30 s a background run gets. It stops early if Garmin reports back on the
         // notification (dismissed or chosen), which proves it was shown.
         // Alerts are once a day at most.
         if (Alert.sent) {
@@ -328,7 +331,7 @@ class AqiServiceDelegate extends System.ServiceDelegate {
     // Start one waiting request; false if it couldn't start.
     hidden function hold() as Boolean {
         try {
-            Communications.makeWebRequest(Server.HOME_URL, null, {
+            Communications.makeWebRequest(Server.WAIT_URL, {"s" => Server.WAIT_S}, {
                 :method => Communications.HTTP_REQUEST_METHOD_GET,
                 :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_TEXT_PLAIN
             }, method(:onHold));

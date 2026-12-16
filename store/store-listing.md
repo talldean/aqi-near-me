@@ -65,7 +65,7 @@ PERMISSIONS NEEDED
 - Live: v1.2.0 (Internal: 1), released December 14, 2026, 33 KB, widget, free.
 - Permissions shown: Communication & Data Transmission, Background Activity, Location & Tracking, On-Device Alerts & Notifications, User Profile.
 
-## What's new (1.4.1)
+## What's new (1.4.2)
 
 Draft for the upload form:
 

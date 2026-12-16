@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
     <iq:application id="f39e81ce04bc436d801a1d62e9bc05d8" type="widget" name="@Strings.AppName"
-        entry="AqiApp" version="1.4.1" launcherIcon="@Drawables.LauncherIcon" minApiLevel="5.0.0">
+        entry="AqiApp" version="1.4.2" launcherIcon="@Drawables.LauncherIcon" minApiLevel="5.0.0">
         <iq:products>
             <iq:product id="approachs50"/>
             <iq:product id="approachs7042mm"/>

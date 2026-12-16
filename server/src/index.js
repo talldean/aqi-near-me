@@ -14,6 +14,7 @@ import { FILE_URL, parse, cell, actionDays } from "./airnow.js";
 import { estimate } from "./om.js";
 
 const UA = "aqi-near-me/1 (Garmin Connect IQ app; https://github.com/talldean/aqi-near-me)";
+const WAIT_MAX = 5; // seconds, for /v1/wait
 let mem = null; // { at, data }: this instance's copy of KV, kept a few minutes
 
 async function areas(env) {
@@ -37,6 +38,15 @@ export default {
         "and the agencies that report to it. AirNow data are preliminary.\n" +
         "Estimates: Open-Meteo.com (CC BY 4.0), model data from the Copernicus Atmosphere Monitoring Service (CAMS).\n",
         { headers: { "content-type": "text/plain" } });
+    }
+    if (url.pathname === "/v1/wait" && req.method === "GET") {
+      // The watch app's background service waits a few seconds after an AQI
+      // Alert before it exits (a notification sent right before exit can be
+      // lost; it can't sleep or use a timer). This answers after `s` seconds,
+      // at most WAIT_MAX, so one request covers the wait. Waiting uses no CPU.
+      const s = Math.min(WAIT_MAX, Math.max(0, Number(url.searchParams.get("s")) || 0));
+      await new Promise(r => setTimeout(r, s * 1000));
+      return new Response("ok\n", { headers: { "content-type": "text/plain", "cache-control": "no-store" } });
     }
     const om = url.pathname === "/v1/om";
     if ((url.pathname !== "/v1/cell" && !om) || req.method !== "GET") return json({ e: "notfound" }, 404);

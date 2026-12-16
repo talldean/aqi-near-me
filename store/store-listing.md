@@ -65,6 +65,24 @@ PERMISSIONS NEEDED
 - Live: v1.2.0 (Internal: 1), released December 14, 2026, 33 KB, widget, free.
 - Permissions shown: Communication & Data Transmission, Background Activity, Location & Tracking, On-Device Alerts & Notifications, User Profile.
 
+## What's new (1.4.0)
+
+Draft for the upload form:
+
+```text
+- Fix: AQI Alerts now show on watches that dropped them (found on the Forerunner 265). If you had alerts on and never saw one, this is why.
+- Alerts show the category's EPA color, and have a Details choice that opens the second page.
+- Action Day: the pill and the second page now use AirNow's own term (it replaces "Alert day").
+- Second page reordered: today's worst, the forecast, tomorrow, then the Action Day pill and the EPA's advice.
+- New watches: Venu Sq 2, Venu Sq 2 Music and Venu X1.
+```
+
+Supported devices paragraph for the description, for this upload (replaces the one above):
+
+```text
+73 Garmin watches with Connect IQ 5.0 or newer, including Forerunner 165/170/255/265/570/955/965/970, fēnix 7/8/9 and fēnix E, epix (Gen 2) and epix Pro, Enduro 3/4, Venu 2/3/4, Venu Sq 2 and Venu X1, vívoactive 5/6, Instinct 3 AMOLED, MARQ (Gen 2/3), Approach, Descent and D2 models. The store lists them all from the app. The AQI Alert needs Connect IQ 5.1, so Venu 2 / 2S / 2 Plus, Venu Sq 2 and D2 Air X10 get everything but the alert.
+```
+
 ## What's new (1.3.0)
 
 Draft for the upload form:
